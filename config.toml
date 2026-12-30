@@ -59,6 +59,13 @@ min_minutes = 15                 # a logged activity shorter than this doesn't c
 ignore_sports = ["walking"]      # activities that never count as the day's session
 load_step = 2.5                  # adjusted loads are rounded to this (kg or lb plates)
 
+[look]
+# How the dashboard looks. The easy way: double-click "Choose Dashboard Look (optional).bat". See docs/dashboard-look.md.
+theme = "night"                  # "night" (dark), "midnight" (dark blue), "day" (light) or "sand" (warm light)
+accent = ""                      # the highlight colour as a colour code, e.g. "#FF8A4C". Empty = the look's own colour,
+                                 # or, with a picture, a colour taken from the picture
+picture = ""                     # your own background picture: a JPG, PNG or WebP under 4 MB, e.g. "profile/dashboard-background.jpg"
+
 [phone]
 repo_folder = ""                 # folder of your private GitHub repo; leave empty to switch the phone page off
 

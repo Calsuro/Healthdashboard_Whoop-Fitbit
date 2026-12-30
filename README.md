@@ -25,7 +25,7 @@ About 30 minutes, most of it creating the device login. You do this once.
 | 1 | **Get the code.** On GitHub press **Code**, then **Download ZIP**, and unzip it somewhere you'll find again. (Or `git clone` it.) |
 | 2 | **Install Python** 3.11 or newer from [python.org](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the installer. |
 | 3 | **See the demo.** Double-click `Try Demo.bat`. A dashboard opens with made-up data. |
-| 4 | **Install.** Double-click `1 Setup.bat`. It should say "All checks passed." It then asks whether to set your [readiness priorities](docs/readiness-priorities.md): how much a short night should count for you. Press Enter to skip; you can do it later. |
+| 4 | **Install.** Double-click `1 Setup.bat`. It should say "All checks passed." It then offers two optional extras: your [readiness priorities](docs/readiness-priorities.md) (how much a short night should count for you) and your [dashboard look](docs/dashboard-look.md) (colours, or your own background picture). Press Enter to skip either; you can do them later. |
 | 5 | **Pick your device.** Open `config.toml` in Notepad. Line 4 says `source = "whoop"`. Leave it, or change it to `"fitbit"`. Save. |
 | 6 | **Connect your device.** Follow [WHOOP](#connect-whoop) or [Fitbit](#connect-fitbit-or-pixel-watch-through-google) below, then double-click `2 Connect Device.bat`. |
 | 7 | **Add your three files:** goals, profile and a training block. See [Your three files](#your-three-files). |
@@ -40,6 +40,7 @@ About 30 minutes, most of it creating the device login. You do this once.
 | `Try Demo.bat` | `python3 -m app.run --sample --once` |
 | `1 Setup.bat` | `python3 -m pip install -r requirements.txt anthropic && python3 -m app.test_engine` |
 | `Set Readiness Priorities (optional).bat` | `python3 -m app.priorities` |
+| `Choose Dashboard Look (optional).bat` | `python3 -m app.look` |
 | `2 Connect Device.bat` | `python3 -m app.connect` |
 | `3 Connect AI.bat` | `python3 -m app.connect ai` |
 | `Start Morning Run.bat` | `python3 -m app.run` |
@@ -267,7 +268,7 @@ One page with seven screens. Pick one from the icons on the left (along the bott
 
 Hover over any chart (or tap it) to read its values. Ticks on today's session are remembered by your browser until tomorrow. Every card names where its numbers came from, and a card with no data is left out.
 
-The page is one file, `data/dashboard.html`, with all its numbers in one block at the top. Its look lives in `app/dashboard.html`: the colours are the first lines of that file.
+The page is one file, `data/dashboard.html`, with all its numbers in one block at the top. To change its look, double-click `Choose Dashboard Look (optional).bat`: four ready-made looks, a highlight colour of your choice, and your own picture as the background if you want one. [Dashboard look](docs/dashboard-look.md) has the details, including how to add a look of your own.
 
 ## Make it yours
 
@@ -277,6 +278,7 @@ Everything you might change is in a text file. Open it in Notepad, change it, sa
 |---|---|
 | Change my goals | Edit `goals/goals.md`. Most important goal first. |
 | Put my initials on the dashboard | In `config.toml`, set `initials = "AB"`. |
+| Change the dashboard's colours, or put my own picture behind it | Double-click `Choose Dashboard Look (optional).bat`. See [Dashboard look](docs/dashboard-look.md). |
 | Change my injuries, equipment or training background | Edit `profile/profile.md`. |
 | Change how many rest days I get | In `profile/profile.md`, change `Rest days per week: 1`. |
 | Never train on certain days | In `profile/profile.md`, set `Never train on: Sun`. |

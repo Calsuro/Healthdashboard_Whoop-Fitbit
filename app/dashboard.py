@@ -3,7 +3,9 @@ GitHub mobile app).
 
 The dashboard's look and behaviour live in dashboard.html next to this file. That page never changes from
 day to day: everything it shows comes from one DATA object, which data() below fills in each morning."""
+import base64
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -26,6 +28,31 @@ def _day(iso, fmt="%a %d %b"):
     return date.fromisoformat(iso).strftime(fmt)
 
 
+THEMES = ("night", "midnight", "day", "sand")
+PICTURES = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp"}
+PICTURE_LIMIT = 4_000_000  # bytes: the picture is packed into the page, which is rewritten every minute while it waits for data
+
+
+def look(cfg, warnings, root=Path(__file__).resolve().parent.parent):
+    """The [look] settings, checked. A background picture is packed into the page so the dashboard stays one file."""
+    theme, accent, image = str(cfg.get("theme") or "night").lower(), str(cfg.get("accent") or ""), None
+    if theme not in THEMES:
+        warnings.append(f'The look "{theme}" isn\'t one of: {", ".join(THEMES)}. Showing night.')
+        theme = "night"
+    if accent and not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        warnings.append(f'The highlight colour "{accent}" isn\'t a colour code like #6B93FF, so the look\'s own colour is used.')
+        accent = ""
+    if cfg.get("picture"):
+        path = root / str(cfg["picture"])
+        if not path.is_file() or path.suffix.lower() not in PICTURES:
+            warnings.append(f"The background picture {cfg['picture']} wasn't found, or isn't a JPG, PNG or WebP file.")
+        elif path.stat().st_size > PICTURE_LIMIT:
+            warnings.append(f"The background picture is over {PICTURE_LIMIT // 1_000_000} MB, so it is left out. Save a smaller copy.")
+        else:
+            image = f"data:image/{PICTURES[path.suffix.lower()]};base64,{base64.b64encode(path.read_bytes()).decode()}"
+    return {"theme": theme, "accent": accent, "image": image}
+
+
 def data(c):
     """Everything the page shows, as one object."""
     hist = c["hist"]
@@ -33,7 +60,7 @@ def data(c):
     return {
         "today": c["today"], "pulled": c["now"], "status": c["status"], "statusText": STATUS[c["status"]],
         "warnings": c["warnings"], "device": c.get("device", "your device"), "load": c.get("load", "Strain"),
-        "initials": c.get("initials") or "RD", "ai": c.get("ai", {}),
+        "initials": c.get("initials") or "RD", "ai": c.get("ai", {}), "look": c.get("look") or {"theme": "night"},
         "score": c["score"], "tier": c["tier"], "kind": c["kind"], "own": c.get("own"), "ownDay": c.get("own_day"), "ownDecides": bool(c.get("own_decides")),
         "zones": {k: c["zones"][k] for k in ("full", "reduced", "light")},
         "reasons": c["reasons"], "session": c["session"], "dayStatus": c["day_status"],

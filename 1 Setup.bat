@@ -18,5 +18,8 @@ if errorlevel 1 (
   echo   If you want Claude as your coach, see "If the Claude package will not install" in README.md.
 )
 python -m app.test_engine
-if not errorlevel 1 python -m app.priorities --offer
+if errorlevel 1 goto done
+python -m app.priorities --offer
+python -m app.look --offer
+:done
 pause

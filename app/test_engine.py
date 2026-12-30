@@ -296,4 +296,27 @@ score, tier, why = engine.readiness(weak, steady, chosen)
 assert score < 34 and tier == "rehab" and not any("well below" in w for w in why) and "no sleep in it" in why[0]
 assert engine.readiness(weak, steady, {**chosen, "own_score_decides": False})[1] == "reduced"  # device score, plus the HRV sign
 
+# Dashboard look: bad settings fall back with a note each, a picture is packed into the page, and the step saves the choices.
+from app import look
+notes = []
+assert dashboard.look({"theme": "neon", "accent": "red", "picture": "nope.jpg"}, notes) == {"theme": "night", "accent": "", "image": None}
+assert len(notes) == 3 and shown["look"] == {"theme": "night", "accent": "", "image": None}
+with tempfile.TemporaryDirectory() as tmp:
+    photo = Path(tmp) / "My Photo.PNG"
+    photo.write_bytes(b"\x89PNG stand-in for a picture")
+    look.ROOT, look.LOCAL = Path(tmp), Path(tmp) / "local.toml"
+    # yes to the offer, look 3 (day), the picture dragged in (Windows adds the quotes), a colour code, no preview
+    answers = iter(["y", "3", f'"{photo}"', "ff8a4c", "n"])
+    builtins.input = lambda prompt="": next(answers)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            look.main(offer=True)
+            look.main(offer=True)  # Setup run again: a look is already chosen, so nothing is asked
+    finally:
+        builtins.input = builtins_input
+    chosen = tomllib.loads(look.LOCAL.read_text(encoding="utf-8"))["look"]
+    packed = dashboard.look(chosen, notes, Path(tmp))
+assert chosen == {"theme": "day", "picture": "profile/dashboard-background.png", "accent": "#FF8A4C"}
+assert packed["image"].startswith("data:image/png;base64,") and packed["accent"] == "#FF8A4C" and len(notes) == 3
+
 print("All checks passed.")

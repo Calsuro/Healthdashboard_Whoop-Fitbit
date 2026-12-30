@@ -143,13 +143,14 @@ def build(db, cfg, today, status_without_data, warnings, reply_text=None):
         [f"Max training days in a row: {pat['row']}"] if "row" in pat else []) + (
         [f"Never train on: {', '.join(plan.DAYS[i].capitalize() for i in sorted(pat['never']))}"] if pat.get("never") else [])
 
+    look = dashboard.look(cfg.get("look", {}), warnings)  # can add a note, so it runs before the notes are gathered below
     return {
         "workouts": [dict(r) for r in db.execute("SELECT date, sport, minutes, strain FROM workouts ORDER BY date")],
         "plans": {d: p[:2] for d, p in plans.items()}, "calendar": calendar,
         "next": {"date": ahead[0][0], "name": ahead[0][1]["name"], "exercises": ahead[0][1]["exercises"]} if ahead else None,
         "pattern": rules_lines, "why": why, "profile_heads": re.findall(r"(?m)^#{1,3}\s+(.+)$", profile),
         "ai": {"mode": cfg["ai"]["mode"], "provider": cfg["ai"].get("provider", "claude")},
-        "device": cfg.get("device", "your device"), "initials": cfg.get("initials", ""),
+        "device": cfg.get("device", "your device"), "initials": cfg.get("initials", ""), "look": look,
         "today": today, "now": datetime.now().strftime("%H:%M on %d %b"), "status": status, "row": row, "past": past, "usual": usual,
         "hist": hist, "score": score, "tier": tier, "reasons": reasons + (why if "rest" in pat or kind != "train" else []),
         "own": own, "own_day": own_day, "own_decides": own_decides, "kind": kind, "session": session, "day_status": week[today][1] if today in week else None,

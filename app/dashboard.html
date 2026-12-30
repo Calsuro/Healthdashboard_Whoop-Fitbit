@@ -9,8 +9,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--page:#121314;--card:#1D1E20;--line:#34363A;--ink:#F2F0EC;--ink2:#A3A19C;--mute:#5A5D63;--track:#2A2C30;
---accent:#6B93FF;--tint:#A9C0FF;--wash:rgba(107,147,255,.16);--good:#3DBE5A;--warn:#F5B83D;--low:#F08A4B;--bad:#F0554D;
+--accent:#6B93FF;--tint:#A9C0FF;--wash:rgba(107,147,255,.16);--on:#0E1117;--good:#3DBE5A;--warn:#F5B83D;--low:#F08A4B;--bad:#F0554D;
+--tipbg:#0B0C0D;--spot:rgba(255,255,255,.06);--veil:rgba(18,19,20,.56);--cardv:rgba(29,30,32,.76);--lift:255;
 --font:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* Ready-made looks, chosen with theme under [look] in config.toml. A look only swaps the colours above; the one above is "night".
+   --accent is the highlight colour (tint, wash and on are worked out from it), --veil and --cardv lie over a background picture,
+   and --lift says which way text must move to stay readable: 255 on a dark look, 0 on a light one. */
+[data-theme=midnight]{--page:#0A0F1E;--card:#131A2E;--line:#28324D;--ink:#EEF1F8;--ink2:#9BA6C2;--mute:#55607C;--track:#1C2540;--accent:#5EDCC4;
+--tipbg:#060A14;--veil:rgba(10,15,30,.56);--cardv:rgba(19,26,46,.76)}
+[data-theme=day]{color-scheme:light;--page:#F4F4F1;--card:#FFFFFF;--line:#DFDED9;--ink:#17181A;--ink2:#5F615C;--mute:#A6A8A3;--track:#EBEAE5;--accent:#2F5BE0;
+--good:#18813A;--warn:#9A6B00;--low:#B9541A;--bad:#C7322B;--tipbg:#FFFFFF;--spot:rgba(0,0,0,.035);--veil:rgba(244,244,241,.62);--cardv:rgba(255,255,255,.82);--lift:0}
+[data-theme=sand]{color-scheme:light;--page:#F2ECE2;--card:#FBF7F0;--line:#DED5C6;--ink:#2A2520;--ink2:#6C6359;--mute:#B1A799;--track:#E9E1D4;--accent:#C2552D;
+--good:#2B7F43;--warn:#946A08;--low:#B5561F;--bad:#BF352E;--tipbg:#FFFDF9;--spot:rgba(0,0,0,.035);--veil:rgba(242,236,226,.62);--cardv:rgba(251,247,240,.82);--lift:0}
+/* Your own picture behind the page: a veil of the page colour keeps the text readable, and the cards turn to frosted glass. */
+body.pic{background:linear-gradient(var(--veil),var(--veil)),var(--pic) center/cover fixed}
+body.pic .card,body.pic .rail{background:var(--cardv);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 *{box-sizing:border-box}
 html{scrollbar-gutter:stable}
 body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
@@ -24,9 +37,9 @@ font-weight:600;font-size:14px;margin-bottom:12px}
 #tabs{display:contents}
 .tab{width:46px;height:42px;border-radius:999px;border:0;background:none;color:var(--ink2);display:grid;place-items:center;cursor:pointer;
 position:relative;transition:color .15s,background .15s}
-.tab:hover{color:var(--ink)}.tab[aria-selected=true]{background:var(--accent);color:#0E1117}
+.tab:hover{color:var(--ink)}.tab[aria-selected=true]{background:var(--accent);color:var(--on)}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tab::after{content:attr(aria-label);position:absolute;left:56px;top:50%;transform:translateY(-50%);background:#0B0C0D;border:1px solid var(--line);
+.tab::after{content:attr(aria-label);position:absolute;left:56px;top:50%;transform:translateY(-50%);background:var(--tipbg);border:1px solid var(--line);
 padding:5px 10px;border-radius:8px;font:500 12px var(--font);color:var(--ink);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
 .tab:hover::after,.tab:focus-visible::after{opacity:1}
 
@@ -45,7 +58,7 @@ h1{font:600 clamp(26px,3.3vw,44px)/1.12 var(--font);letter-spacing:-.025em;margi
 .card{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--card);border:1px solid var(--line);
 border-radius:20px;padding:18px;transition:transform .2s ease-out;will-change:transform}
 .card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
-background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.06),transparent 65%)}
+background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),var(--spot),transparent 65%)}
 .card:hover::before{opacity:1}
 .card>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:26px}
 h2{font:500 14px/1.3 var(--font);margin:0}
@@ -107,11 +120,11 @@ tr:last-child td{border-bottom:0}td small,.ck small{display:block;color:var(--in
 .strip{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px}
 .wk{flex:1 0 54px;min-height:58px;border-radius:12px;border:1px solid var(--line);font-size:11px;padding:7px 8px;color:var(--ink2)}
 .wk b{display:block;color:var(--ink);font-weight:600;font-size:12px}.wk.in{background:var(--wash)}.wk.now{border-color:var(--accent)}
-.wk.ev{background:var(--accent);border-color:var(--accent);color:#0E1117}.wk.ev b{color:#0E1117}
+.wk.ev{background:var(--accent);border-color:var(--accent);color:var(--on)}.wk.ev b{color:var(--on)}
 canvas{display:block;width:100%;height:340px;touch-action:pan-y}
 .dev{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
 .logo{width:52px;height:52px;border-radius:16px;border:1px solid var(--line);display:grid;place-items:center;font:600 20px var(--font);background:var(--page)}
-#tip{position:fixed;z-index:20;pointer-events:none;background:#0B0C0D;border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--tipbg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;
 font:500 12px/1.5 var(--font);color:var(--ink);white-space:pre-line;max-width:260px}
 
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
@@ -141,6 +154,45 @@ font:500 12px/1.5 var(--font);color:var(--ink);white-space:pre-line;max-width:26
 const D = DATA, $ = (s, r = document) => r.querySelector(s);
 const main = $("#main"), tip = $("#tip");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- look: theme, highlight colour, background picture (set under [look] in config.toml) ---------- */
+const LOOK = D.look || {}, root = document.documentElement;
+root.dataset.theme = LOOK.theme || "night";
+const css = name => getComputedStyle(root).getPropertyValue(name).trim();
+const lift = +css("--lift");
+function paint(rgb) {  // one colour in; the highlight and the shades made from it out
+  const lum = c => (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255, mix = (c, k) => c.map(v => Math.round(v + (lift - v) * k));
+  while (lift ? lum(rgb) < .3 : lum(rgb) > .42) rgb = mix(rgb, .2);  // too dark for a dark page, or too pale for a light one
+  root.style.setProperty("--accent", `rgb(${rgb})`);
+  root.style.setProperty("--tint", `rgb(${mix(rgb, .42)})`);
+  root.style.setProperty("--wash", `rgba(${rgb},.16)`);
+  root.style.setProperty("--on", lum(rgb) > .5 ? "#0E1117" : "#fff");
+}
+paint([1, 3, 5].map(i => parseInt((LOOK.accent || css("--accent")).slice(i, i + 2), 16)));
+if (LOOK.image) {
+  document.body.classList.add("pic");
+  document.body.style.setProperty("--pic", `url("${LOOK.image}")`);
+  if (!LOOK.accent) {  // no colour chosen: take the picture's most vivid colour family as the highlight
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"), n = c.width = c.height = 48, x = c.getContext("2d");
+      x.drawImage(im, 0, 0, n, n);
+      const px = x.getImageData(0, 0, n, n).data, bins = Array.from({length: 12}, () => [0, 0, 0, 0]);  // twelve slices of the colour wheel
+      for (let i = 0; i < px.length; i += 4) {
+        const r = px[i], g = px[i + 1], b = px[i + 2], hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+        if (!d) continue;
+        const hue = (hi === r ? (g - b) / d + 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6, w = d * d / hi;  // vivid pixels count most
+        const bin = bins[Math.floor(hue * 2)]; bin[0] += w; bin[1] += r * w; bin[2] += g * w; bin[3] += b * w;
+      }
+      const top = bins.reduce((a, z) => z[0] > a[0] ? z : a);
+      if (top[0] / (n * n) < 1.5) return;  // a grey or black-and-white picture: keep the theme's own colour
+      const rgb = top.slice(1).map(v => v / top[0]), mid = (rgb[0] + rgb[1] + rgb[2]) / 3;
+      paint(rgb.map(v => Math.round(Math.max(0, Math.min(255, mid + (v - mid) * 1.5)))));
+      show(location.hash.slice(1), true);
+    };
+    im.src = LOOK.image;
+  }
+}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const num = (v, d = 0) => v == null ? "–" : (+v).toFixed(d);
 const dt = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -409,7 +461,7 @@ function coach() {
     ...D.profile.map(p => ({kind: "note", label: "Profile: " + p})), ...D.pattern.map(p => ({kind: "note", label: "Rule: " + p})),
     ...Object.entries(D.notes).slice(-10).map(([d, n]) => ({kind: "note", label: `Your note, ${day(d)}: ${n}`})),
   ];
-  const shade = {workout: "#6B93FF", note: "#F2F0EC", plan: "#A9C0FF"};
+  const shade = {workout: css("--accent"), note: css("--ink"), plan: css("--tint")};
   const cards = [{t: "Coach note", span: 2, tag: D.rules ? "AI" : off ? "AI off" : "No reply today", src: D.rules ? `AI coach (${D.ai.provider || "manual"})` : "The app's rules",
     body: D.rules ? coachSays() : `<p>${off ? "The AI coach is switched off, so the rules decide alone." : "There is no coach reply for today, so this is the rules-based plan."}</p>${reasons()}`}];
   cards.push({t: "Goals", span: 2, tag: many(goals.length, "goal"), src: "Your goals file",
@@ -446,9 +498,10 @@ function cloud(canvas, nodes, shade) {
     if (mouse) { let best = 18; pts.forEach((q, i) => { const d = Math.hypot(q.x - mouse.x, q.y - mouse.y); if (d < best) { best = d; hot = i; } }); }
     links.forEach(([a, z]) => {
       const on = a === hot || z === hot;
-      ctx.strokeStyle = on ? "rgba(242,240,236,.9)" : "rgba(163,161,156,.28)"; ctx.lineWidth = on ? 1.4 : .7;
+      ctx.strokeStyle = css(on ? "--ink" : "--ink2"); ctx.globalAlpha = on ? .9 : .28; ctx.lineWidth = on ? 1.4 : .7;
       ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[z].x, pts[z].y); ctx.stroke();
     });
+    ctx.globalAlpha = 1;
     pts.map((q, i) => [q, i]).sort((a, z) => z[0].z - a[0].z).forEach(([q, i]) => {
       ctx.globalAlpha = i === hot ? 1 : .35 + .65 * (1 - (q.z + 1) / 2); ctx.fillStyle = shade[nodes[i].kind];
       ctx.beginPath(); ctx.arc(q.x, q.y, (i === hot ? 8 : 4.2) * q.k, 0, 7); ctx.fill();

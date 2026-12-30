@@ -17,4 +17,7 @@ Who reads it:
 Every .md file in this folder is sent to the coach, so extra notes can live in their own file.
 One such file, readiness-priorities.md, is written for you by 'Set Readiness Priorities (optional).bat'
 (how much a short night should count for you). See docs/readiness-priorities.md.
+
+A background picture for your dashboard is also kept here, as dashboard-background.jpg (or .png, .webp).
+'Choose Dashboard Look (optional).bat' puts it here. It is not sent to the coach. See docs/dashboard-look.md.
 For help writing the profile in a separate chat, see docs/creating-your-files.md.

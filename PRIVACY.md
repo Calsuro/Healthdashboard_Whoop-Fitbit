@@ -17,6 +17,7 @@ It only reads. It never writes to or changes anything in your WHOOP or Google ac
 
 - Your data is stored in a database file on your own computer, inside the tool's `data` folder.
 - Your device login token, your device app's ID and secret, and any AI key you add are stored in your operating system's credential store (Windows Credential Manager or macOS Keychain).
+- A background picture you choose for the dashboard is copied into the tool's `profile` folder and packed into the dashboard file. It is not sent anywhere.
 - Nothing is sent to the author of this tool or to any analytics service.
 
 ## When data leaves your computer
