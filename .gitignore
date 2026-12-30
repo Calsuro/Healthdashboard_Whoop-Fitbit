@@ -10,3 +10,4 @@ __pycache__/
 config.local.toml
 .claude/*
 !.claude/commands/
+dist/

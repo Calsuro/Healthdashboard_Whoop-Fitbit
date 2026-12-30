@@ -260,7 +260,11 @@ def ask(ai, text):
     key = os.environ.get(f"{provider.upper()}_API_KEY") or vault.get(f"{provider}_api_key")
 
     if provider == "claude":
-        import anthropic
+        try:
+            import anthropic
+        except ImportError:  # not installed, or half-installed (Windows path-length limit with Microsoft Store Python)
+            raise RuntimeError("the Claude package isn't installed on this computer: see 'If the Claude package will "
+                               "not install' in README.md, or pick another provider under [ai] in config.toml") from None
 
         # With no stored key the SDK looks for ANTHROPIC_API_KEY, then an `ant auth login` sign-in.
         response = anthropic.Anthropic(api_key=key).messages.create(

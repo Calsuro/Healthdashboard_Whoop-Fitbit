@@ -38,7 +38,7 @@ About 30 minutes, most of it creating the device login. You do this once.
 | Instead of | Type |
 |---|---|
 | `Try Demo.bat` | `python3 -m app.run --sample --once` |
-| `1 Setup.bat` | `python3 -m pip install -r requirements.txt && python3 -m app.test_engine` |
+| `1 Setup.bat` | `python3 -m pip install -r requirements.txt anthropic && python3 -m app.test_engine` |
 | `Set Readiness Priorities (optional).bat` | `python3 -m app.priorities` |
 | `2 Connect Device.bat` | `python3 -m app.connect` |
 | `3 Connect AI.bat` | `python3 -m app.connect ai` |
@@ -171,6 +171,16 @@ Things to know:
 - **A chat subscription is not an API key.** ChatGPT Plus and Claude Pro or Max do not include API use; the API is billed separately, as you go. The exception is the `claude-code` row above, which runs on your Claude subscription.
 - **Gemini's free tier** lets Google use what you send to improve its products. The paid tier does not.
 - If you already keep a key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`, that is used and you can press Enter at the key question.
+
+### If the Claude package will not install
+
+Setup may say the optional Claude package "could not be added on this computer". Only the `provider = "claude"` row needs that package; everything else works without it.
+
+It happens on Windows when Python came from the Microsoft Store: its folder names are so long that Windows refuses some of the package's files. Pick one:
+
+1. Uninstall that Python, install Python from [python.org](https://www.python.org/downloads/) instead, and run `1 Setup.bat` again.
+2. Or use another row of the table above: `claude-code`, `openai` or `gemini`.
+3. Or use `mode = "manual"` below, which needs no package and no key.
 
 ### Choosing a model
 
