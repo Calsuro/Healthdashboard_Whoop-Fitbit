@@ -34,7 +34,7 @@ def data(c):
         "today": c["today"], "pulled": c["now"], "status": c["status"], "statusText": STATUS[c["status"]],
         "warnings": c["warnings"], "device": c.get("device", "your device"), "load": c.get("load", "Strain"),
         "initials": c.get("initials") or "RD", "ai": c.get("ai", {}),
-        "score": c["score"], "tier": c["tier"], "kind": c["kind"], "own": c.get("own"), "ownDay": c.get("own_day"),
+        "score": c["score"], "tier": c["tier"], "kind": c["kind"], "own": c.get("own"), "ownDay": c.get("own_day"), "ownDecides": bool(c.get("own_decides")),
         "zones": {k: c["zones"][k] for k in ("full", "reduced", "light")},
         "reasons": c["reasons"], "session": c["session"], "dayStatus": c["day_status"],
         "rules": c["rules"], "aiNote": c["ai_note"], "aiWeek": c["ai_week"],
@@ -77,7 +77,9 @@ def phone(c):
         out += ["", "### Coach note (AI)", "", c["ai_note"], "", f"Rest of the week: {c['ai_week']}", "",
                 f"The rules alone would have prescribed {c['rules']}."]
     out += ["", "### This morning", "",
-            f"- Recovery {_n(c['score'], 0, '%')}{'' if c.get('own') is None else ' (own score %.0f)' % c['own']}, HRV {_n(row.get('hrv'), 0, ' ms')}, resting HR {_n(row.get('rhr'), 0, ' bpm')}",
+            (f"- Readiness {_n(c['score'], 0)} (device recovery {c['own']:.0f}%)" if c.get("own_decides") else
+             f"- Recovery {_n(c['score'], 0, '%')}{'' if c.get('own') is None else ' (own score %.0f)' % c['own']}") +
+            f", HRV {_n(row.get('hrv'), 0, ' ms')}, resting HR {_n(row.get('rhr'), 0, ' bpm')}",
             f"- Sleep {_n(row.get('sleep_h'), 1, ' h')} (deep {_n(row.get('deep_h'), 1)}, REM {_n(row.get('rem_h'), 1)}), "
             f"respiratory rate {_n(row.get('resp'), 1)}",
             "", "### This week", ""]

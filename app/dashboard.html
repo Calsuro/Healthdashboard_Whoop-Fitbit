@@ -158,7 +158,7 @@ const SHADES = ["var(--accent)", "var(--tint)", "var(--ink)", "var(--ink2)", "va
 
 const days = D.days, row = D.row, last30 = days.slice(-30), dates30 = last30.map(d => d.date);
 const usual = k => ({avg: D.usual[k]?.[0], sd: D.usual[k]?.[1]});
-const scored = row.recovery != null;
+const scored = row.recovery != null && !D.ownDecides;  // the big number is the device's own score
 const scoreSrc = scored ? D.device : `Worked out by this app from ${D.device} data`;
 const minutes = {}, sportsOn = {};
 D.workouts.forEach(w => { minutes[w.date] = (minutes[w.date] || 0) + (w.minutes || 0); (sportsOn[w.date] ||= []).push(w.sport || "activity"); });
@@ -252,7 +252,7 @@ function gauge(score, own, z) {
   let s = `<path class="trk" d="${arc(0, 100)}"/>` + zones.map(([lo, hi, c, name]) =>
     `<path class="zn s-${c}" d="${arc(lo + (lo ? 1.2 : 0), hi - (hi < 100 ? 1.2 : 0), r + 13)}" data-tip="${name} day\n${lo ? lo + " and up" : "under " + hi}"/>`).join("");
   if (score != null) s += `<path class="val s-${TONE[D.tier]}" d="${arc(0, 100)}" pathLength="100" stroke-dasharray="${Math.max(.01, score)} 100" style="--len:${score}" data-tip="Readiness ${num(score)}\n${cap(D.tier)} day"/>`;
-  if (own != null) { const [x, y] = at(Math.max(0, Math.min(100, own)), r); s += `<circle class="ownm" cx="${x}" cy="${y}" r="6" data-tip="Own score ${num(own)}\n${cap(D.ownDay)} day on its own"/>`; }
+  if (own != null) { const [x, y] = at(Math.max(0, Math.min(100, own)), r); s += `<circle class="ownm" cx="${x}" cy="${y}" r="6" data-tip="${D.ownDecides ? esc(D.device) + " recovery" : "Own score"} ${num(own)}\n${cap(D.ownDay)} day on its own"/>`; }
   return `<svg class="gauge" viewBox="0 0 220 122" role="img" aria-label="Readiness ${score == null ? "not available yet" : num(score)}">${s}</svg>`;
 }
 function donut(parts) {  // [{name, v, color}]
@@ -282,7 +282,9 @@ function today() {
   const cards = [{
     t: "Readiness", rows: 2, tag: D.score == null ? "Awaiting data" : cap(D.tier) + " day", tone: D.score == null ? "" : TONE[D.tier],
     big: count(D.score), unit: scored ? "%" : "", src: scoreSrc,
-    body: gauge(D.score, D.own, D.zones) + (D.own != null ? `<p class="sub" style="text-align:center;margin:10px 0">${esc(D.device)} says ${num(D.score)}. This app's own score says ${num(D.own)} (${esc(D.ownDay)} day). The own score leaves sleep out and is only a second opinion.</p>` : "") +
+    body: gauge(D.score, D.own, D.zones) + (D.own == null ? "" : `<p class="sub" style="text-align:center;margin:10px 0">` + (D.ownDecides
+      ? `This app's own score says ${num(D.score)} and sets the day. It leaves sleep out, as you chose. ${esc(D.device)} says ${num(D.own)}% (${esc(D.ownDay)} day), shown only for comparison.`
+      : `${esc(D.device)} says ${num(D.score)}. This app's own score says ${num(D.own)} (${esc(D.ownDay)} day). The own score leaves sleep out and is only a second opinion.`) + `</p>`) +
       rows([vital("hrv", "HRV", "ms", 0), vital("rhr", "Resting HR", "bpm", 0), vital("resp", "Breathing", "/min", 1), vital("sleep_h", "Sleep", "h", 1)]),
   }];
   const session = s ? s.exercises.map((x, i) => {

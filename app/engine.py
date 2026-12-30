@@ -52,15 +52,19 @@ def readiness(row, past, r, usual=None):
     """-> (score 0-100 or None, tier name, reasons in plain English).
     usual: the days baselines are taken from (see usual_days); training load always uses the real recent days."""
     usual = past if usual is None else usual
-    score = row.get("recovery")
+    own = own_score(row, usual)
+    # Our own score sets the day for a device that has none, and when you chose that (own_score_decides).
+    ours = own is not None and (row.get("recovery") is None or bool(r.get("own_score_decides")))
+    score = own if ours else row.get("recovery")
     if score is None:
-        score = own_score(row, usual)  # a device without its own recovery score
-        if score is None:
-            return None, "full", ["Not enough data for a readiness score yet, so the planned session is unchanged."]
+        return None, "full", ["Not enough data for a readiness score yet, so the planned session is unchanged."]
     tier = day_type(score, r)
-    reasons = [f"Recovery is {score:.0f}%, which on its own means a {TIERS[tier]} day." if row.get("recovery") is not None else
-               f"Your readiness score is {score:.0f}, which on its own means a {TIERS[tier]} day. Your device has no "
-               "recovery score, so this one is worked out from HRV and resting heart rate against your usual."]
+    reasons = [f"Recovery is {score:.0f}%, which on its own means a {TIERS[tier]} day." if not ours else
+               f"Your readiness score is {score:.0f}, which on its own means a {TIERS[tier]} day. " +
+               ("Your device has no recovery score, so this one is worked out from HRV and resting heart rate against your usual."
+                if row.get("recovery") is None else
+                "You chose to let this app's own score set the day: it is worked out from HRV and resting heart rate "
+                "against your usual, with no sleep in it.")]
 
     signs = []
     need = row.get("need_h") or baseline(usual, "sleep_h")[0]
@@ -68,8 +72,9 @@ def readiness(row, past, r, usual=None):
         signs.append(f"You slept {row['sleep_h']:.1f} h against a need of {need:.1f} h.")
     if row.get("sleep_h") is not None and row["sleep_h"] < r.get("sleep_floor_hours", 0):
         signs.append(f"You slept {row['sleep_h']:.1f} h, under your floor of {r['sleep_floor_hours']:g} h.")
-    for key, name, unit, way, k in (("hrv", "HRV", " ms", -1, r.get("hrv_drop_sd", 0)),
-                                    ("rhr", "Resting heart rate", " bpm", 1, r.get("rhr_rise_sd", 0))):
+    # HRV and resting heart rate are what our own score is made of, so when it sets the day they aren't counted twice.
+    for key, name, unit, way, k in (("hrv", "HRV", " ms", -1, 0 if ours else r.get("hrv_drop_sd", 0)),
+                                    ("rhr", "Resting heart rate", " bpm", 1, 0 if ours else r.get("rhr_rise_sd", 0))):
         avg, sd = baseline(usual, key)
         if k and row.get(key) is not None and avg is not None and way * (row[key] - avg) > k * sd:
             signs.append(f"{name} is {row[key]:.0f}{unit}, well {'above' if way > 0 else 'below'} your usual {avg:.0f}.")

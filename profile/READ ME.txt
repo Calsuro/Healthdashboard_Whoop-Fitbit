@@ -15,4 +15,6 @@ Who reads it:
     Keep the wording and change only the values. Delete a line to switch that rule off.
 
 Every .md file in this folder is sent to the coach, so extra notes can live in their own file.
+One such file, readiness-priorities.md, is written for you by 'Set Readiness Priorities (optional).bat'
+(how much a short night should count for you). See docs/readiness-priorities.md.
 For help writing the profile in a separate chat, see docs/creating-your-files.md.

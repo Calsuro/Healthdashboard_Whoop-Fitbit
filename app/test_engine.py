@@ -232,6 +232,20 @@ again = fitbit.fetch(None)  # one refused kind is reported, and everything else 
 assert len(again["warnings"]) == 1 and "workouts" in again["warnings"][0] and len(again["days"]) == 2 and not again["workouts"]
 assert 'date >= "2009-01-01"' in asked[7]
 
+# Connect Device: an empty Client ID stops before anything is stored, so it can't replace a login that works.
+import builtins, contextlib, io
+from app import connect
+stored, builtins_input = [], builtins.input
+connect.vault.put, builtins.input = (lambda name, value: stored.append(name)), (lambda prompt="": "  ")
+try:
+    with contextlib.redirect_stdout(io.StringIO()):  # the setup instructions it prints are not part of this check
+        connect.device("whoop")
+    raise AssertionError("an empty Client ID was accepted")
+except SystemExit:
+    assert not stored
+finally:
+    builtins.input = builtins_input
+
 # The dashboard page gets its data, and no text in the data (a warning, a coach note) can end the script block early.
 import json, re, tempfile, tomllib
 from app import dashboard, run, store
@@ -246,5 +260,40 @@ with tempfile.TemporaryDirectory() as tmp:
 assert page.count("</script>") == 2 and "/*DATA*/null" not in page
 shown = json.loads(re.search(r"const DATA = (.*?);</script>", page, re.S).group(1))
 assert "</script><b>" in shown["warnings"] and shown["status"] == "adjusted" and len(shown["days"]) > 30
+
+# Readiness priorities: answers reach the settings without disturbing other lines, and the coach's note matches them.
+from app import engine, priorities
+mine = '# my notes\n[ai]\nmode = "manual"  # keep\n\n[readiness]\nsleep_ratio = 0.75  # old\nfull = 70\n'
+out = priorities.upsert(priorities.upsert(mine, "readiness", {"sleep_ratio": 0, "sleep_floor_hours": 5.5}), "baseline", {"skip_from": "2026-12-01"})
+assert tomllib.loads(out) == {"ai": {"mode": "manual"}, "readiness": {"sleep_ratio": 0, "full": 70, "sleep_floor_hours": 5.5},
+                              "baseline": {"skip_from": "2026-12-01"}}
+assert "# my notes" in out and 'mode = "manual"  # keep' in out and priorities.upsert(out, "readiness", {"full": 70}) == out
+with tempfile.TemporaryDirectory() as tmp:
+    priorities.NOTE, priorities.LOCAL = Path(tmp) / "note.md", Path(tmp) / "local.toml"
+    # yes to the offer, yes, 4.5 h floor, 6 h fine, own score decides, Enter (= yes), yes, then a bad date and a last day before the first
+    answers = iter(["y", "y", "4,5", "6", "y", "", "y", "2026-13-01", "2026-12-20", "2026-12-01", "2026-12-27"])
+    builtins.input = lambda prompt="": next(answers)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            priorities.main(offer=True)
+            priorities.main(offer=True)  # Setup run again: the file exists, so no question is asked and nothing is replaced
+    finally:
+        builtins.input = builtins_input
+    saved, said = tomllib.loads(priorities.LOCAL.read_text(encoding="utf-8")), priorities.NOTE.read_text(encoding="utf-8")
+assert saved["baseline"] == {"skip_from": "2026-12-20", "skip_to": "2026-12-27", "hold_until": "2027-01-11"}
+assert saved["readiness"] == {"sleep_ratio": 0, "stage_ratio": 0, "sleep_floor_hours": 4.5, "sleep_trim_hours": 6.0,
+                              "sleep_trim_sets": 2, "hrv_drop_sd": 1.0, "rhr_rise_sd": 1.0, "resp_rise": 0.8, "own_score_decides": True}
+assert engine.sleep_trim({"sleep_h": 5.0}, "full", saved["readiness"]) == 2 and engine.sleep_trim({"sleep_h": 4.0}, "full", saved["readiness"]) == 0
+assert all(words in said for words in ("Under 4 h 30", "6 hours or more", "2026-12-20 to 2026-12-27", "until 2027-01-11", "own score set the day"))
+
+# Own score decides: on a device with its own recovery score, the sleep-free score can set the day instead, and the
+# HRV and resting-heart-rate warning signs then stay quiet, because they are what that score is made of.
+steady = [{"date": f"2026-11-{d:02d}", "hrv": 50 + d % 3, "rhr": 55 + d % 2} for d in range(1, 21)]
+chosen = {**cfg["readiness"], "own_score_decides": True, "hrv_drop_sd": 1.0, "rhr_rise_sd": 1.0}
+strong, weak = {"recovery": 30, "hrv": 70, "rhr": 50}, {"recovery": 90, "hrv": 45, "rhr": 55}
+assert engine.readiness(strong, steady, cfg["readiness"])[1] == "rehab" and engine.readiness(strong, steady, chosen)[1] == "full"
+score, tier, why = engine.readiness(weak, steady, chosen)
+assert score < 34 and tier == "rehab" and not any("well below" in w for w in why) and "no sleep in it" in why[0]
+assert engine.readiness(weak, steady, {**chosen, "own_score_decides": False})[1] == "reduced"  # device score, plus the HRV sign
 
 print("All checks passed.")

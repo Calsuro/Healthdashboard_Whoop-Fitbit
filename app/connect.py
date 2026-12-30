@@ -25,11 +25,15 @@ def device(name):
         raise SystemExit('config.toml still says source = "sample". Change it to your device first, e.g. "whoop" or "fitbit".')
     src = importlib.import_module(f"app.sources.{name}")
     print(f"Connect {src.NAME}\n\n{src.SETUP}\n  {REDIRECT}\n")
-    vault.put(f"{name}_client_id", input("Client ID: ").strip())
+    client_id = input("Client ID: ").strip()
+    if not client_id:  # an empty answer must never replace a login that works
+        raise SystemExit("\nNo Client ID was entered, so nothing was changed. Run this again when you have it.")
     secret = getpass.getpass("Client Secret (stays hidden as you paste, then press Enter): ").strip()
     if len(set(secret)) < 5:  # e.g. a row of asterisks copied from a hidden field
         raise SystemExit("\nThat isn't the real secret: it looks like the starred-out version. Reveal the Client Secret "
                          "(or use its copy button), then run this again.")
+    print(f"  Got it: {len(secret)} characters.")
+    vault.put(f"{name}_client_id", client_id)
     vault.put(f"{name}_client_secret", secret)
 
     state = secrets.token_hex(4)  # WHOOP wants exactly eight characters
@@ -69,7 +73,9 @@ def device(name):
                            **({"code_verifier": proof} if pkce else {})})
     except RuntimeError as err:
         raise SystemExit(f"\n{src.NAME} refused the login: {err}\n"
-                         "Usually the Client ID or Client Secret doesn't match the app. Run this again and paste both fresh.")
+                         "Usually the Client ID or Client Secret doesn't match the app. Run this again and paste both fresh.\n"
+                         f"The secret you pasted was {len(secret)} characters long. If the real one is shorter, it went in "
+                         "twice: paste it once, then press Enter, even though nothing shows on screen.")
     print(f"\n{src.NAME} is connected. You can now use 'Start Morning Run'.")
 
 

@@ -27,6 +27,8 @@ sleep_trim_hours = 0             # a night under this, but not under the floor, 
 sleep_trim_sets = 2              # ...this many, one each from the last exercises of the session
 hrv_drop_sd = 0                  # HRV this many spreads (SD) below your usual is a warning sign; 1.0 is typical
 rhr_rise_sd = 0                  # resting heart rate this many spreads above your usual is a warning sign
+own_score_decides = false        # true = this app's own score (HRV and resting heart rate, no sleep) sets the day
+                                 # instead of your device's recovery score. It then stays on the page as a comparison.
 
 [baseline]
 # "Your usual" is your last 30 days. To leave out an unusual stretch (a holiday, an illness), give its dates:

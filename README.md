@@ -25,7 +25,7 @@ About 30 minutes, most of it creating the device login. You do this once.
 | 1 | **Get the code.** On GitHub press **Code**, then **Download ZIP**, and unzip it somewhere you'll find again. (Or `git clone` it.) |
 | 2 | **Install Python** 3.11 or newer from [python.org](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the installer. |
 | 3 | **See the demo.** Double-click `Try Demo.bat`. A dashboard opens with made-up data. |
-| 4 | **Install.** Double-click `1 Setup.bat`. It should end with "All checks passed." |
+| 4 | **Install.** Double-click `1 Setup.bat`. It should say "All checks passed." It then asks whether to set your [readiness priorities](docs/readiness-priorities.md): how much a short night should count for you. Press Enter to skip; you can do it later. |
 | 5 | **Pick your device.** Open `config.toml` in Notepad. Line 4 says `source = "whoop"`. Leave it, or change it to `"fitbit"`. Save. |
 | 6 | **Connect your device.** Follow [WHOOP](#connect-whoop) or [Fitbit](#connect-fitbit-or-pixel-watch-through-google) below, then double-click `2 Connect Device.bat`. |
 | 7 | **Add your three files:** goals, profile and a training block. See [Your three files](#your-three-files). |
@@ -39,6 +39,7 @@ About 30 minutes, most of it creating the device login. You do this once.
 |---|---|
 | `Try Demo.bat` | `python3 -m app.run --sample --once` |
 | `1 Setup.bat` | `python3 -m pip install -r requirements.txt && python3 -m app.test_engine` |
+| `Set Readiness Priorities (optional).bat` | `python3 -m app.priorities` |
 | `2 Connect Device.bat` | `python3 -m app.connect` |
 | `3 Connect AI.bat` | `python3 -m app.connect ai` |
 | `Start Morning Run.bat` | `python3 -m app.run` |
@@ -60,7 +61,7 @@ You create a free "developer app" in your own WHOOP account. It is only a login 
    - **Webhooks:** leave empty.
 4. Save. Keep the page open: it shows your **Client ID** and **Client Secret**.
 5. Check `config.toml` says `source = "whoop"`.
-6. Double-click `2 Connect Device.bat`. Paste the Client ID, press Enter, paste the Client Secret (it stays hidden as you paste), press Enter.
+6. Double-click `2 Connect Device.bat`. Paste the Client ID, press Enter, paste the Client Secret once (it stays hidden as you paste, so nothing appears), press Enter.
 7. Your browser opens WHOOP. Log in and press **Allow**.
 
 Done when the black window says "WHOOP is connected."
@@ -273,7 +274,7 @@ Everything you might change is in a text file. Open it in Notepad, change it, sa
 | Start a new training block | Save a new block file into `workouts`. The one whose dates cover today is used. |
 | Make the app stricter or softer | In `config.toml` under `[readiness]`, raise or lower `full`, `reduced` and `light`. |
 | Change what a "reduced" or "light" day does | In `config.toml` under `[tiers]`, change `volume` (sets) and `intensity` (load). |
-| Stop short sleep from changing my day | In `config.toml`, set `sleep_ratio = 0`, then use `sleep_floor_hours` for a hard floor in hours. |
+| Stop short sleep from toning my training down | Double-click `Set Readiness Priorities (optional).bat` and answer six questions. See [Readiness priorities](docs/readiness-priorities.md). |
 | Ignore a holiday or illness in "my usual" | In `config.toml` under `[baseline]`, fill in `skip_from` and `skip_to`. |
 | Change how the AI coach thinks | Edit `coach-playbook.md`. It is sent to the coach every morning. |
 | Tell the AI coach something personal | Add any `.md` file to the `profile` folder. Every file there is sent to the coach. |
@@ -306,13 +307,13 @@ Warning signs then lower the day further:
 
 If your device has no recovery score of its own (Fitbit), one is worked out from your HRV and resting heart rate against your 30-day averages.
 
-**Tuning it to you.** `config.toml` lists optional extras you can switch on:
+**Tuning it to you.** If you routinely sleep less than your device wants, `Set Readiness Priorities (optional).bat` asks six questions and sets these extras for you; [Readiness priorities](docs/readiness-priorities.md) explains why and what each answer does. They are also listed in `config.toml`:
 
 - Judge sleep in hours instead of against your device's sleep need: a floor below which the day drops a tier, and a band above it where a full day only loses its last set or two.
 - Count a clear drop in HRV or rise in resting heart rate as warning signs of their own.
 - Leave an unusual stretch (a holiday, an illness) out of "your usual", and hold the baseline on what came before it until a date you choose.
 
-**A second opinion.** On WHOOP, the dashboard shows the app's own score next to WHOOP's, built only from HRV and resting heart rate with no sleep in it. It is there for comparison; WHOOP's score still sets the day.
+**A second opinion.** On WHOOP, the dashboard shows the app's own score next to WHOOP's, built only from HRV and resting heart rate with no sleep in it. It is there for comparison; WHOOP's score still sets the day. To swap them, so the app's own score sets the day and WHOOP's is the comparison, answer yes to question 4 of [Readiness priorities](docs/readiness-priorities.md).
 
 ### Step 2: your weekly pattern
 
@@ -373,3 +374,7 @@ A device plug-in is one file in `app/sources/` with one function, `fetch(since)`
 ### Privacy
 
 `PRIVACY.md` says what the app reads, where it is kept, and when anything leaves your computer.
+
+### License
+
+MIT. See `LICENSE`. Use it, change it and share it freely.

@@ -1,5 +1,4 @@
 """Reads goal files (Markdown or Excel, same columns) from the goals folder and measures progress."""
-import openpyxl
 
 # Metric names you can use in a goal file -> where the number comes from.
 AUTO = {"weight": "weight", "resting heart rate": "rhr", "hrv": "hrv", "sleep hours": "sleep_h", "recovery": "recovery"}
@@ -7,6 +6,7 @@ AUTO = {"weight": "weight", "resting heart rate": "rhr", "hrv": "hrv", "sleep ho
 
 def _rows(path):
     if path.suffix == ".xlsx":
+        import openpyxl  # loaded only for Excel files, so the demo runs before Setup has installed it
         rows = [[c for c in r] for r in openpyxl.load_workbook(path, data_only=True).worksheets[0].iter_rows(values_only=True)]
     else:
         lines = [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip().startswith("|")]

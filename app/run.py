@@ -30,15 +30,21 @@ def build(db, cfg, today, status_without_data, warnings, reply_text=None):
     usual = engine.usual_days(past, today, cfg.get("baseline", {}))  # the days "your usual" is measured from
     score, tier, reasons = engine.readiness(row, past, cfg["readiness"], usual) if has_data else (None, "full", [])
     trim = engine.sleep_trim(row, tier, cfg["readiness"])
-    # Our own score sits next to the device's as a comparison. It never sets the day by itself.
-    own = engine.own_score(row, usual) if row.get("recovery") is not None else None
+    # A device with its own recovery score gives two scores. One sets the day (the device's, unless you chose
+    # own_score_decides); the other, kept here as "own", sits next to it as a comparison.
+    ours = engine.own_score(row, usual) if row.get("recovery") is not None else None
+    own_decides = ours is not None and bool(cfg["readiness"].get("own_score_decides"))
+    own = row["recovery"] if own_decides else ours
     own_day = engine.TIERS[engine.day_type(own, cfg["readiness"])] if own is not None else None
-    if own is not None:
+    if own_decides:
+        reasons.insert(1, f"Your device's own recovery score is {own:.0f}%. On its own that would be a {own_day} day. "
+                          "It is shown for comparison only.")
+    elif own is not None:
         reasons.insert(1, f"Our own score, from HRV and resting heart rate against your usual with no sleep in it, "
                           f"is {own:.0f}. On its own that would be a {own_day} day.")
 
     day = date.fromisoformat(today)
-    block, block_warnings = plan.load_block(ROOT / "workouts", ROOT / "templates" / "workout-template.xlsx", day)
+    block, block_warnings = plan.load_block(ROOT / "workouts", ROOT / "templates" / "workout-template.md", day)
     week_no, planned = plan.week_sessions(block, day)
     week_start = block["start"] + timedelta(weeks=(day - block["start"]).days // 7)
     week_days = [(week_start + timedelta(days=i)).isoformat() for i in range(7)]
@@ -146,7 +152,7 @@ def build(db, cfg, today, status_without_data, warnings, reply_text=None):
         "device": cfg.get("device", "your device"), "initials": cfg.get("initials", ""),
         "today": today, "now": datetime.now().strftime("%H:%M on %d %b"), "status": status, "row": row, "past": past, "usual": usual,
         "hist": hist, "score": score, "tier": tier, "reasons": reasons + (why if "rest" in pat or kind != "train" else []),
-        "own": own, "own_day": own_day, "kind": kind, "session": session, "day_status": week[today][1] if today in week else None,
+        "own": own, "own_day": own_day, "own_decides": own_decides, "kind": kind, "session": session, "day_status": week[today][1] if today in week else None,
         "week": [(d, s["name"], status_) for d, (s, status_) in sorted(week.items())],
         "dropped": [s["name"] for s in dropped],
         "block": {"name": block["name"], "week": week_no, "weeks": block["weeks"], "file": block["file"],

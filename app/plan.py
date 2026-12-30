@@ -1,8 +1,6 @@
 """Reads workout blocks from Excel or Markdown files. The files are only ever read, never written."""
 from datetime import date, datetime, timedelta
 
-import openpyxl
-
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
@@ -29,6 +27,7 @@ def read_block(path):
     if path.suffix == ".md":
         t = _markdown(path)
     else:
+        import openpyxl  # loaded only for Excel files, so the demo runs before Setup has installed it
         t = {ws.title.strip().lower(): [list(r) for r in ws.iter_rows(values_only=True)]
              for ws in openpyxl.load_workbook(path, data_only=True)}
     for sheet in ("block", "sessions"):
