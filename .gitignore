@@ -1,0 +1,12 @@
+# Personal data and anything generated: never goes to GitHub
+data/
+goals/*
+workouts/*
+profile/*
+!goals/READ ME.txt
+!workouts/READ ME.txt
+!profile/READ ME.txt
+__pycache__/
+config.local.toml
+.claude/*
+!.claude/commands/

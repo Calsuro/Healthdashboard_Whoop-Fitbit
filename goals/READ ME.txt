@@ -1,0 +1,20 @@
+GOALS FOLDER
+
+Drop your goal files here. Each one is either:
+  - a Markdown file (.md) based on templates/goals-template.md, or
+  - an Excel file (.xlsx) based on templates/goals-template.xlsx.
+
+Both use the same columns:
+  Goal, Type, Horizon, Metric, Start, Target, Target date, Current, Notes
+
+  Type     event    = happens on a date (a race). It ends that day.
+           personal = about you (fat loss, a lift). It stays until you remove the row.
+  Horizon  current   = what your training right now is for.
+           long-term = where you're heading; protected, not chased day to day.
+
+Put the most important goal first: when goals conflict, the coach favours the higher row.
+Every file in this folder is read each morning and all goals are shown together.
+To change a goal, edit the file and save. To retire one, delete its row or the file.
+
+The template explains every column.
+For help writing one in a separate chat, see docs/creating-your-files.md.

@@ -1,0 +1,3 @@
+openpyxl
+keyring
+anthropic   # only used when [ai] provider = "claude" in config.toml

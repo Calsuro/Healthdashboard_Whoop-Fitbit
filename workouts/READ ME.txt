@@ -1,0 +1,30 @@
+WORKOUTS FOLDER
+
+Drop your training blocks here. One file is one block (for example four weeks).
+A block is either a Markdown file (.md) or an Excel file (.xlsx); both hold the same three tables.
+Files here are only read, never changed.
+
+The easy way to make one: give an AI assistant docs/workout-builder-guide.md together with
+your goals file and your profile file, and ask it to build your next block. Save what it
+gives you here. templates/workout-template.md is a complete example.
+
+Which file is used: the one whose dates cover today (Start date plus Weeks).
+If two cover today, the one you saved most recently wins. If none covers today, the most
+recently saved block repeats and the dashboard says so.
+
+The three tables (headings in Markdown, sheets in Excel):
+  Block     Block name, Start date, Weeks.
+  Sessions  One row per exercise:
+              Week      "all", or a week number to limit the row to that week
+              Day       Mon, Tue, Wed, Thu, Fri, Sat or Sun (one session per day)
+              Session   the session's name
+              Priority  1 = most important. If the week is squeezed, the highest
+                        number is dropped first.
+              Exercise, Sets, Reps
+              Load      "100 kg", "45 lb", "80%", "RPE 8" or words like "bodyweight"
+              Swap      an easier alternative, used on light days (optional)
+              Notes     optional
+  Rehab     The easy session used on rehab days and when recovery is very low.
+
+Days with no rows are days off. Which of them is a full rest day and which a rehab day
+follows the weekly pattern in profile/profile.md.

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recovery dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#121314;--card:#1D1E20;--line:#34363A;--ink:#F2F0EC;--ink2:#A3A19C;--mute:#5A5D63;--track:#2A2C30;
+--accent:#6B93FF;--tint:#A9C0FF;--wash:rgba(107,147,255,.16);--good:#3DBE5A;--warn:#F5B83D;--low:#F08A4B;--bad:#F0554D;
+--font:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Left rail: one icon per screen */
+.rail{position:fixed;inset:0 auto 0 0;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;
+border-right:1px solid var(--line);background:var(--page);z-index:5}
+.badge{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;
+font-weight:600;font-size:14px;margin-bottom:12px}
+#tabs{display:contents}
+.tab{width:46px;height:42px;border-radius:999px;border:0;background:none;color:var(--ink2);display:grid;place-items:center;cursor:pointer;
+position:relative;transition:color .15s,background .15s}
+.tab:hover{color:var(--ink)}.tab[aria-selected=true]{background:var(--accent);color:#0E1117}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab::after{content:attr(aria-label);position:absolute;left:56px;top:50%;transform:translateY(-50%);background:#0B0C0D;border:1px solid var(--line);
+padding:5px 10px;border-radius:8px;font:500 12px var(--font);color:var(--ink);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.tab:hover::after,.tab:focus-visible::after{opacity:1}
+
+/* Screen header */
+main{margin-left:64px;padding:26px 28px 40px;max-width:1560px}
+.dateline{color:var(--ink2);font-size:13px;margin:0}
+h1{font:600 clamp(26px,3.3vw,44px)/1.12 var(--font);letter-spacing:-.025em;margin:6px 0 10px}h1 span{color:var(--accent)}
+.facts{color:var(--ink2);margin:0 0 18px}.facts i{font-style:normal;opacity:.45;margin:0 .55em}
+.note{display:flex;gap:.7em;align-items:baseline;border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin:0 0 10px;font-size:14px}
+.note b{font:600 11px var(--font);letter-spacing:.08em;white-space:nowrap}
+.note.adjusted b{color:var(--good)}.note.waiting b,.note.w b{color:var(--warn)}.note.unadjusted b{color:var(--bad)}
+
+/* Cards */
+.grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;margin-top:8px}
+.cell{display:flex;min-width:0;animation:up .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*50ms)}
+.card{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--card);border:1px solid var(--line);
+border-radius:20px;padding:18px;transition:transform .2s ease-out;will-change:transform}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
+background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.06),transparent 65%)}
+.card:hover::before{opacity:1}
+.card>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:26px}
+h2{font:500 14px/1.3 var(--font);margin:0}
+h3{font:600 15px/1.3 var(--font);margin:14px 0 6px}
+.pill{font:600 12px/1 var(--font);padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap;
+display:inline-flex;gap:6px;align-items:center}
+.dot,.pill i{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none;display:inline-block}
+.good>i,.dot.good{background:var(--good)}.warn>i,.dot.warn{background:var(--warn)}.low>i,.dot.low{background:var(--low)}.bad>i,.dot.bad{background:var(--bad)}
+.big{font:300 46px/1.05 var(--font);letter-spacing:-.035em;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.big small{font:500 14px var(--font);letter-spacing:0;color:var(--ink2);margin-left:6px}
+.big.txt{font:600 22px/1.2 var(--font);letter-spacing:-.01em}
+.sub{color:var(--ink2);font-size:13px;margin:0 0 8px}
+.body{flex:1;min-height:0}.body p{margin:.3em 0 .7em}
+.body.fill{display:flex;flex-direction:column}
+.card>footer{display:flex;align-items:center;gap:7px;color:var(--ink2);font-size:12px;margin-top:12px}
+.card>footer i{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.foot{color:var(--ink2);font-size:12px;margin:18px 0 0}
+ol,ul{margin:.2em 0 0;padding-left:1.25em}li{margin:.35em 0}
+s{color:var(--ink2);font-size:.85em;margin-left:.4em}
+
+/* Charts */
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tk{fill:var(--ink2);font:500 11px var(--font)}.g{stroke:var(--line);stroke-width:1}.ref{stroke:var(--ink2);stroke-width:1;stroke-dasharray:4 3}
+.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:draw 1.1s ease-out .15s both}
+.band{fill:var(--accent);opacity:.13}.xh{stroke:var(--ink2);stroke-width:1}.xd,.end{stroke:var(--card);stroke-width:2}
+.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*12ms + .15s)}
+[data-tip]{cursor:default}g[data-tip]:hover .bar,rect[data-tip]:hover,circle[data-tip]:hover{filter:brightness(1.25)}
+.gauge{max-width:250px;margin:4px auto 0}.trk{fill:none;stroke:var(--track);stroke-width:12;stroke-linecap:round}
+.val{fill:none;stroke-width:12;stroke-linecap:round;animation:sweep 1s cubic-bezier(.2,.8,.2,1) .2s both}
+.zn{fill:none;stroke-width:3;stroke-linecap:round}.ownm{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.s-good{stroke:var(--good)}.s-warn{stroke:var(--warn)}.s-low{stroke:var(--low)}.s-bad{stroke:var(--bad)}.s-none{stroke:var(--mute)}
+.donut{max-width:150px;margin:0 auto}.seg{animation:fade .6s both;animation-delay:calc(var(--i)*90ms + .2s)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin:8px 0 0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:9px;height:9px;border-radius:3px}
+.meter{height:8px;border-radius:99px;background:var(--track);overflow:hidden;margin:6px 0 4px}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--accent);width:var(--w);animation:wide .8s cubic-bezier(.2,.8,.2,1) .2s both}
+.stack{display:flex;height:16px;border-radius:99px;overflow:hidden;gap:2px;margin:10px 0 4px}.stack i{animation:wide .8s cubic-bezier(.2,.8,.2,1) .2s both;width:var(--w)}
+.heat{width:auto}.heat rect{rx:2.5px}.heat .l0{fill:var(--track)}.heat .l1{fill:var(--accent);opacity:.3}.heat .l2{fill:var(--accent);opacity:.55}
+.heat .l3{fill:var(--accent);opacity:.8}.heat .l4{fill:var(--accent)}.heat .f{fill:none;stroke:var(--line)}
+.scroll{overflow-x:auto}
+
+/* Lists and tables */
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink2);text-align:left;white-space:nowrap}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}td small,.ck small{display:block;color:var(--ink2);font-size:12px}
+.ck{display:grid;grid-template-columns:22px 1fr auto;gap:2px 12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ck:last-of-type{border-bottom:0}.ck input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+.ck .rx{color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.ck:has(input:checked) .nm{opacity:.45;text-decoration:line-through}
+.rowx{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rowx:last-child{border-bottom:0}.rowx span:last-child{color:var(--ink2);text-align:right;white-space:nowrap}
+.stat{display:flex;align-items:center;gap:7px}
+.cal{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(76px,1fr);gap:6px}
+.cal .hd{color:var(--ink2);font-size:12px;padding:0 4px}
+.cd{border:1px solid var(--line);border-radius:12px;padding:6px 8px;font-size:12px;color:var(--ink2);min-width:0}
+.cd.out{opacity:.35}.cd.now{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
+.tg{display:flex;align-items:center;gap:5px;margin-top:4px;padding:3px 6px;border-radius:7px;background:var(--wash);color:var(--ink);font-weight:500}
+.tg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px}
+.wk{flex:1 0 54px;min-height:58px;border-radius:12px;border:1px solid var(--line);font-size:11px;padding:7px 8px;color:var(--ink2)}
+.wk b{display:block;color:var(--ink);font-weight:600;font-size:12px}.wk.in{background:var(--wash)}.wk.now{border-color:var(--accent)}
+.wk.ev{background:var(--accent);border-color:var(--accent);color:#0E1117}.wk.ev b{color:#0E1117}
+canvas{display:block;width:100%;height:340px;touch-action:pan-y}
+.dev{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.logo{width:52px;height:52px;border-radius:16px;border:1px solid var(--line);display:grid;place-items:center;font:600 20px var(--font);background:var(--page)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#0B0C0D;border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+font:500 12px/1.5 var(--font);color:var(--ink);white-space:pre-line;max-width:260px}
+
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes sweep{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes wide{from{width:0}}
+@keyframes fade{from{opacity:0}}
+.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:720px){
+.rail{inset:auto 0 0 0;width:auto;height:62px;flex-direction:row;justify-content:space-around;padding:0 6px;border-right:0;border-top:1px solid var(--line)}
+.badge,.tab::after{display:none}main{margin:0;padding:18px 14px 86px}
+.cal{grid-auto-rows:minmax(58px,1fr);gap:4px}.cd{padding:4px 5px}.tg{padding:2px 4px}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Screens"><div class="badge" id="badge"></div><div id="tabs" role="tablist"></div></nav>
+<main id="main"></main>
+<div id="tip" role="tooltip" hidden></div>
+
+<!-- All the numbers. Refreshing the dashboard only swaps this object. -->
+<script>const DATA = /*DATA*/null;</script>
+
+<script>
+"use strict";
+const D = DATA, $ = (s, r = document) => r.querySelector(s);
+const main = $("#main"), tip = $("#tip");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (v, d = 0) => v == null ? "–" : (+v).toFixed(d);
+const dt = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const add = (day, n) => { const d = dt(day); d.setDate(d.getDate() + n); return iso(d); };
+const gap = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);  // whole days from a to b
+const day = (i, o = {weekday: "short", day: "numeric", month: "short"}) => dt(i).toLocaleDateString("en-GB", o);
+const short = i => day(i, {day: "numeric", month: "short"});
+const sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : null;
+const has = (rows, k) => rows.map(r => r[k]).filter(v => v != null);
+const cap = s => String(s || "").replace(/^./, c => c.toUpperCase());
+const many = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const TONE = {full: "good", reduced: "warn", light: "low", rehab: "bad"};
+const SHADES = ["var(--accent)", "var(--tint)", "var(--ink)", "var(--ink2)", "var(--mute)"];
+
+const days = D.days, row = D.row, last30 = days.slice(-30), dates30 = last30.map(d => d.date);
+const usual = k => ({avg: D.usual[k]?.[0], sd: D.usual[k]?.[1]});
+const scored = row.recovery != null;
+const scoreSrc = scored ? D.device : `Worked out by this app from ${D.device} data`;
+const minutes = {}, sportsOn = {};
+D.workouts.forEach(w => { minutes[w.date] = (minutes[w.date] || 0) + (w.minutes || 0); (sportsOn[w.date] ||= []).push(w.sport || "activity"); });
+const weekMap = Object.fromEntries(D.week.map(([d, name, status]) => [d, {name, status}]));
+const event = D.goals.filter(g => g.type === "event" && /^\d{4}-\d\d-\d\d$/.test(g.by || "") && g.by >= D.today).sort((a, b) => a.by < b.by ? -1 : 1)[0];
+
+/* ---------- layout: cards are placed on the grid here, so charts can be drawn at their real size ---------- */
+let cols = 4, colW = 300, order = 0;
+function measure() {
+  cols = innerWidth <= 720 ? 1 : innerWidth <= 1180 ? 2 : 4;
+  const cs = getComputedStyle(main);
+  colW = (main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 14 * (cols - 1)) / cols;
+  main.style.setProperty("--cols", cols);
+}
+function pack(cards) {  // first free spot for each card in turn, then grow cards into any gap beside or below them
+  const taken = [], span = k => Array.from({length: k.span}, (_, i) => k.c + i), rows = k => Array.from({length: k.rows}, (_, i) => k.r + i);
+  const free = (r, c) => !(taken[r] ||= [])[c], mark = k => rows(k).forEach(r => span(k).forEach(c => (taken[r] ||= [])[c] = 1));
+  cards.forEach(k => {
+    k.span = Math.min(k.span || 1, cols); k.rows = cols === 1 ? 1 : k.rows || 1;
+    spot: for (k.r = 0; ; k.r++) for (k.c = 0; k.c + k.span <= cols; k.c++) if (rows(k).every(r => span(k).every(c => free(r, c)))) break spot;
+    mark(k);
+  });
+  cards.forEach(k => { while (k.c + k.span < cols && rows(k).every(r => free(r, k.c + k.span))) { k.span++; mark(k); } });
+  cards.forEach(k => { while (k.r + k.rows < taken.length && span(k).every(c => free(k.r + k.rows, c))) { k.rows++; mark(k); } });
+  return cards;
+}
+function card(k) {  // t title, span, rows, tag + tone, big (HTML), unit, sub (HTML), body (HTML, or width => HTML), src
+  const w = k.span * colW + 14 * (k.span - 1) - 38, body = typeof k.body === "function" ? k.body(w) : k.body || "";
+  return `<div class="cell" style="--i:${order++};grid-column:${k.c + 1}/span ${k.span};grid-row:${k.r + 1}/span ${k.rows}"><section class="card">
+<header><h2>${esc(k.t)}</h2>${k.tag ? `<span class="pill ${k.tone || ""}">${k.tone ? "<i></i>" : ""}${esc(k.tag)}</span>` : ""}</header>
+${k.big != null ? `<div class="big ${k.txt ? "txt" : ""}">${k.big}${k.unit ? `<small>${esc(k.unit)}</small>` : ""}</div>` : ""}
+${k.sub ? `<p class="sub">${k.sub}</p>` : ""}<div class="body ${k.fill ? "fill" : ""}">${body}</div>
+<footer><i></i>${esc(k.src)}</footer></section></div>`;
+}
+
+/* ---------- building blocks ---------- */
+const count = (v, d = 0) => v == null ? "–" : `<span data-count="${v}" data-d="${d}">${num(v, d)}</span>`;
+const versus = (v, k, d = 0) => { const u = usual(k); return v == null || !u.avg ? "" : `${v >= u.avg ? "+" : "−"}${Math.abs((v - u.avg) / u.avg * 100).toFixed(0)}% vs usual ${num(u.avg, d)}`; };
+const range = (v, k) => { const u = usual(k); return v == null || u.avg == null || !u.sd ? ["No baseline yet", ""] : Math.abs(v - u.avg) <= u.sd ? ["In your range", "good"] : [v > u.avg ? "Above your range" : "Below your range", "warn"]; };
+
+const L = 34, R = 8, T = 8, B = 20, tall = w => w > 480 ? 180 : 140;
+const Y = (v, lo, hi, h) => T + (h - T - B) * (1 - (v - lo) / ((hi - lo) || 1));
+function frame(w, dates, lo, hi, inner, label, attrs = "") {
+  const h = tall(w), n = dates.length, slot = (w - L - R) / n;
+  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line class="g" x1="${L}" x2="${w - R}" y1="${Y(v, lo, hi, h)}" y2="${Y(v, lo, hi, h)}"/>` +
+    `<text class="tk" x="${L - 7}" y="${Y(v, lo, hi, h) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`).join("");
+  const marks = new Map([[0, [L, "start"]], [n >> 1, [L + slot * ((n >> 1) + .5), "middle"]], [n - 1, [w - R, "end"]]]);
+  const ticks = n < 3 ? "" : [...marks].map(([i, [x, a]]) => `<text class="tk" x="${x}" y="${h - 3}" text-anchor="${a}">${short(dates[i])}</text>`).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" ${attrs}>${grid}${inner}${ticks}</svg>`;
+}
+function bars(w, dates, stacks, o) {  // o: names, colors, unit, d, hi, refs, label
+  if (!stacks.some(s => s.some(v => v != null))) return '<p class="sub">No data yet.</p>';
+  const h = tall(w), hi = o.hi || Math.max(1, ...stacks.map(s => sum(s.map(v => v || 0)))), slot = (w - L - R) / dates.length, bw = Math.max(2, Math.min(34, slot - 3));
+  const cols = stacks.map((s, i) => {
+    const lines = s.map((v, k) => v == null ? null : `${o.names[k]} ${num(v, o.d ?? 1)}${o.unit || ""}`).filter(Boolean);
+    let base = 0, g = "";
+    s.forEach((v, k) => {
+      if (!v) return;
+      const top = Y(base + v, 0, hi, h), height = Y(base, 0, hi, h) - top - (base ? 2 : 0);
+      if (height > 0) g += `<rect class="bar" x="${L + slot * i + (slot - bw) / 2}" y="${top}" width="${bw}" height="${height}" rx="${Math.min(4, bw / 2, height / 2)}" fill="${o.colors[k]}" style="--i:${i}"/>`;
+      base += v;
+    });
+    return `<g data-tip="${esc(day(dates[i]) + "\n" + (lines.join("\n") || "no data"))}"><rect x="${L + slot * i}" y="${T}" width="${slot}" height="${h - T - B}" fill="transparent"/>${g}</g>`;
+  }).join("");
+  const refs = (o.refs || []).map(v => `<line class="ref" x1="${L}" x2="${w - R}" y1="${Y(v, 0, hi, h)}" y2="${Y(v, 0, hi, h)}"/>`).join("");
+  return frame(w, dates, 0, hi, cols + refs, o.label);
+}
+const LINES = [];
+function line(w, dates, series, o = {}) {  // series: [{name, vals, color, unit, d}]; o.band [lo, hi]; o.label
+  const all = series.flatMap(s => s.vals.filter(v => v != null));
+  if (!all.length) return '<p class="sub">No data yet.</p>';
+  const h = tall(w), band = o.band && o.band[0] != null ? o.band : null;
+  let lo = Math.min(...all, ...(band || [])), hi = Math.max(...all, ...(band || []));
+  const pad = (hi - lo) * .12 || 1; lo = Math.floor(lo - pad); hi = Math.ceil(hi + pad);
+  const slot = (w - L - R) / dates.length, X = i => L + slot * (i + .5);
+  let m = band ? `<rect class="band" x="${L}" y="${Y(band[1], lo, hi, h)}" width="${w - L - R}" height="${Y(band[0], lo, hi, h) - Y(band[1], lo, hi, h)}"><title>Your usual range</title></rect>` : "";
+  series.forEach(s => {
+    let p = "", pen = "M", end = -1;
+    s.vals.forEach((v, i) => { if (v == null) { pen = "M"; return; } p += `${pen}${X(i)},${Y(v, lo, hi, h)}`; pen = "L"; end = i; });
+    m += `<path class="ln" d="${p}" stroke="${s.color}" pathLength="1"/><circle class="end" r="4" cx="${X(end)}" cy="${Y(s.vals[end], lo, hi, h)}" fill="${s.color}"/>`;
+  });
+  m += `<line class="xh" y1="${T}" y2="${h - B}" style="display:none"/>` + series.map(s => `<circle class="xd" r="4.5" fill="${s.color}" style="display:none"/>`).join("") +
+    `<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="transparent"/>`;
+  LINES.push({dates, series, lo, hi, w, h});
+  return frame(w, dates, lo, hi, m, o.label, `data-line="${LINES.length - 1}"`);
+}
+function gauge(score, own, z) {
+  const cx = 110, cy = 108, r = 80, at = (v, rad) => { const a = Math.PI * (1 - v / 100); return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]; };
+  const arc = (lo, hi, rad = r) => { const [x1, y1] = at(lo, rad), [x2, y2] = at(hi, rad); return `M${x1} ${y1}A${rad} ${rad} 0 0 1 ${x2} ${y2}`; };
+  const zones = [[0, z.light, "bad", "Rehab"], [z.light, z.reduced, "low", "Light"], [z.reduced, z.full, "warn", "Reduced"], [z.full, 100, "good", "Full"]];
+  let s = `<path class="trk" d="${arc(0, 100)}"/>` + zones.map(([lo, hi, c, name]) =>
+    `<path class="zn s-${c}" d="${arc(lo + (lo ? 1.2 : 0), hi - (hi < 100 ? 1.2 : 0), r + 13)}" data-tip="${name} day\n${lo ? lo + " and up" : "under " + hi}"/>`).join("");
+  if (score != null) s += `<path class="val s-${TONE[D.tier]}" d="${arc(0, 100)}" pathLength="100" stroke-dasharray="${Math.max(.01, score)} 100" style="--len:${score}" data-tip="Readiness ${num(score)}\n${cap(D.tier)} day"/>`;
+  if (own != null) { const [x, y] = at(Math.max(0, Math.min(100, own)), r); s += `<circle class="ownm" cx="${x}" cy="${y}" r="6" data-tip="Own score ${num(own)}\n${cap(D.ownDay)} day on its own"/>`; }
+  return `<svg class="gauge" viewBox="0 0 220 122" role="img" aria-label="Readiness ${score == null ? "not available yet" : num(score)}">${s}</svg>`;
+}
+function donut(parts) {  // [{name, v, color}]
+  const tot = sum(parts.map(p => p.v)), r = 44, c = 2 * Math.PI * r;
+  let off = 0;
+  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Split between sports">` + parts.map((p, i) => {
+    const len = p.v / tot * c, seg = `<circle class="seg" cx="60" cy="60" r="${r}" fill="none" stroke="${p.color}" stroke-width="15" stroke-dasharray="${Math.max(.5, len - (parts.length > 1 ? 2 : 0))} ${c}" ` +
+      `stroke-dashoffset="${-off}" transform="rotate(-90 60 60)" style="--i:${i}" data-tip="${esc(`${cap(p.name)}\n${num(p.v / 60, 1)} h (${Math.round(p.v / tot * 100)}%)`)}"/>`;
+    off += len; return seg;
+  }).join("") + "</svg>";
+}
+const keys = parts => `<div class="key">${parts.map(p => `<span><i style="background:${p.color}"></i>${esc(cap(p.name))}</span>`).join("")}</div>`;
+const meter = (pct, tip) => `<div class="meter" data-tip="${esc(tip)}"><i style="--w:${Math.round(pct * 100)}%"></i></div>`;
+const rows = pairs => pairs.filter(Boolean).map(([a, b]) => `<div class="rowx"><span>${a}</span><span>${b}</span></div>`).join("");
+const dotted = (tone, text) => `<span class="stat"><i class="dot ${tone}"></i>${text}</span>`;
+const moves = list => list.map(x => `<div class="rowx"><span>${esc(x.exercise)}</span><span>${esc([x.sets && x.reps ? `${x.sets} × ${x.reps}` : x.sets || x.reps, x.load].filter(Boolean).join(" · "))}</span></div>`).join("");
+const bySport = list => { const m = {}; list.forEach(w => m[w.sport || "activity"] = (m[w.sport || "activity"] || 0) + (w.minutes || 0)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+const split = list => { const top = bySport(list), rest = sum(top.slice(4).map(x => x[1])); return top.slice(0, 4).concat(rest ? [["other", rest]] : []).map(([name, v], i) => ({name, v, color: SHADES[i]})); };
+const coachSays = () => `<p>${esc(D.aiNote)}</p>${D.aiWeek ? `<p><b>Rest of the week:</b> ${esc(D.aiWeek)}</p>` : ""}<p class="sub">The rules alone would have prescribed ${esc(D.rules)}.</p>`;
+const reasons = () => `<ol>${D.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ol>`;
+
+/* ---------- screens ---------- */
+function today() {
+  const done = D.week.filter(w => w[2] === "done").length, left = D.week.filter(w => w[0] >= D.today && ["planned", "moved"].includes(w[2])).length;
+  const s = D.session, ticks = JSON.parse(localStorage.getItem("ticks:" + D.today) || "{}");
+  const vital = (k, name, unit, d) => row[k] != null && [dotted(range(row[k], k)[1], name), `${num(row[k], d)} ${unit}${usual(k).avg != null ? ` · usual ${num(usual(k).avg, d)}` : ""}`];
+  const cards = [{
+    t: "Readiness", rows: 2, tag: D.score == null ? "Awaiting data" : cap(D.tier) + " day", tone: D.score == null ? "" : TONE[D.tier],
+    big: count(D.score), unit: scored ? "%" : "", src: scoreSrc,
+    body: gauge(D.score, D.own, D.zones) + (D.own != null ? `<p class="sub" style="text-align:center;margin:10px 0">${esc(D.device)} says ${num(D.score)}. This app's own score says ${num(D.own)} (${esc(D.ownDay)} day). The own score leaves sleep out and is only a second opinion.</p>` : "") +
+      rows([vital("hrv", "HRV", "ms", 0), vital("rhr", "Resting HR", "bpm", 0), vital("resp", "Breathing", "/min", 1), vital("sleep_h", "Sleep", "h", 1)]),
+  }];
+  const session = s ? s.exercises.map((x, i) => {
+    const was = k => x.changed && x.changed[k] != null ? `<s>${esc(x.changed[k])}</s>` : "";
+    return `<label class="ck"><input type="checkbox" data-tick="${i}" ${ticks[i] ? "checked" : ""}><span class="nm">${esc(x.exercise)}${was("exercise")}${x.notes ? `<small>${esc(x.notes)}</small>` : ""}</span>` +
+      `<span class="rx">${esc(x.sets ?? "")}${was("sets")}${x.reps ? " × " + esc(x.reps) : ""}${x.load || was("load") ? `<small>${esc(x.load || "")}${was("load")}</small>` : ""}</span></label>`;
+  }).join("") : `<p>${D.block.week ? "A full day off." : `${esc(D.block.name)} has not started yet, so nothing is planned for today.`}</p>`;
+  cards.push({
+    t: "Today's session", span: 2, rows: 2, tag: D.rules ? "Set by the AI coach" : D.status === "adjusted" ? "Set by the rules" : "Planned, not yet adjusted",
+    big: esc(s ? s.name : "Rest day"), txt: 1, src: D.block.file,
+    sub: [s && s.replaces ? `Replaces ${esc(s.replaces)}, which moves to your next training day this week.` : "", D.dayStatus === "moved" ? "This session moved here from another day this week." : "",
+      s ? "Tick each exercise off as you go. Struck-through values are the plan before today's adjustment." : ""].filter(Boolean).join(" "),
+    body: session,
+  });
+  if (D.rules || D.reasons.length) cards.push({t: "What's driving it", rows: event ? 1 : 2, tag: D.rules ? "AI coach" : many(D.reasons.length, "reason"),
+    src: D.rules ? `AI coach (${D.ai.provider || "manual"}) and the app's rules` : "The app's rules, config.toml",
+    body: (D.rules ? coachSays() + (D.reasons.length ? "<h3>The numbers behind it</h3>" : "") : "") + (D.reasons.length ? reasons() : "")});
+  if (event) cards.push({t: "Countdown", tag: day(event.by, {day: "numeric", month: "short", year: "numeric"}), big: count(gap(D.today, event.by)), unit: "days to go",
+    body: `<p>${esc(event.goal)}</p>` + (event.pct != null ? meter(event.pct, `${Math.round(event.pct * 100)}% of the way`) : ""), src: "Your goals file"});
+  const wk = Array.from({length: 7}, (_, i) => add(D.block.week_start, i)), lw = D.workouts[D.workouts.length - 1], wt = D.weights, wide = wt.length > 2 ? 1 : 2;
+  cards.push({
+    t: "This week", span: wide, tag: D.block.week ? `Week ${D.block.week} of ${D.block.weeks}` : "Not started", big: count(sum(wk.map(d => minutes[d] || 0))), unit: "min logged",
+    sub: done + left ? `${done} of ${many(done + left, "session")} done.` : "",
+    body: w => bars(w, wk, wk.map(d => [minutes[d] || null]), {names: ["Logged"], colors: ["var(--accent)"], unit: " min", d: 0, label: "Minutes logged each day this week"}), src: D.device,
+  });
+  if (lw) cards.push({t: "Last workout", span: wide, tag: day(lw.date), big: count(lw.minutes), unit: "min", src: D.device,
+    body: rows([["Activity", esc(cap(lw.sport || "activity"))], lw.strain != null && [esc(D.load), num(lw.strain, 1)], D.notes[lw.date] && ["Your note", esc(D.notes[lw.date])]])});
+  if (wt.length) {
+    const first = wt[0], lastW = wt[wt.length - 1], diff = lastW[1] - first[1];
+    cards.push({t: "Body weight", span: wt.length > 2 ? 2 : 1, tag: wt.length > 1 ? `${diff >= 0 ? "+" : "−"}${Math.abs(diff).toFixed(1)} kg since ${short(first[0])}` : "", big: count(lastW[1], 1), unit: "kg", src: D.device,
+      body: wt.length > 2 ? w => line(w, wt.map(x => x[0]), [{name: "Weight", vals: wt.map(x => x[1]), color: "var(--accent)", unit: " kg", d: 1}], {label: "Body weight"}) : ""});
+  }
+  return {a: D.score == null ? "Waiting for last night's data." : scored ? `Recovery is ${num(D.score)}%.` : `Readiness is ${num(D.score)}.`, b: D.score == null ? "Showing the plan." : s ? `Today: ${s.name}.` : "Rest day today.",
+    facts: [row.hrv != null && `HRV ${num(row.hrv)} ms`, row.rhr != null && `Resting HR ${num(row.rhr)} bpm`, row.sleep_h != null && `Sleep ${num(row.sleep_h, 1)} h`],
+    notes: `<div class="note ${D.status}"><b>${{adjusted: "LIVE", waiting: "WAITING", unadjusted: "NOT ADJUSTED"}[D.status]}</b><span>${esc(D.statusText)}</span></div>` +
+      D.warnings.map(w => `<div class="note w"><b>NOTE</b><span>${esc(w)}</span></div>`).join(""), cards};
+}
+
+function health() {
+  const trend = (k, name, unit, d, title) => {
+    const [tag, tone] = range(row[k], k), u = usual(k);
+    return {t: title, span: 2, tag: u.avg != null ? `Usual ${num(u.avg, d)} ± ${num(u.sd, d)}` : tag, tone: u.avg != null ? tone : "", big: count(row[k], d), unit: unit.trim(), sub: esc(versus(row[k], k, d)), src: D.device,
+      body: w => line(w, dates30, [{name, vals: last30.map(x => x[k]), color: "var(--accent)", unit, d}], {band: u.avg != null ? [u.avg - u.sd, u.avg + u.sd] : null, label: `${title}, last 30 days`})};
+  };
+  const stages = d => d.sleep_h == null ? [null, null, null] : d.deep_h == null || d.rem_h == null ? [null, null, d.sleep_h] : [d.deep_h, d.rem_h, Math.max(0, d.sleep_h - d.deep_h - d.rem_h)];
+  const names = ["Deep", "REM", "Light"], colors = ["var(--accent)", "var(--tint)", "var(--mute)"], st = stages(row), week = days.slice(-7), us = usual("sleep_h").avg;
+  const cards = [];
+  if (row.sleep_h != null) cards.push({
+    t: "Sleep last night", span: 2, tag: us != null ? `Usual ${num(us, 1)} h` : "", big: count(row.sleep_h, 1), unit: "h asleep", src: D.device,
+    body: `<div class="stack">${st.map((v, i) => v ? `<i style="--w:${v / row.sleep_h * 100}%;background:${colors[i]}" data-tip="${names[i]}\n${num(v, 1)} h (${Math.round(v / row.sleep_h * 100)}%)"></i>` : "").join("")}</div>` +
+      keys(names.map((name, i) => ({name: `${name} ${num(st[i], 1)} h`, color: colors[i]})).filter((_, i) => st[i] != null)) + "<div style='height:10px'></div>" +
+      rows([row.need_h && ["Sleep your body asked for", `${num(row.need_h, 1)} h`], us != null && ["Against your usual", `${row.sleep_h >= us ? "+" : "−"}${num(Math.abs(row.sleep_h - us), 1)} h`],
+        st[0] != null && ["Deep + REM", `${num(st[0] + st[1], 1)} h (${Math.round((st[0] + st[1]) / row.sleep_h * 100)}% of the night)`]]),
+  });
+  if (has(week, "sleep_h").length) cards.push({t: "Sleep, last 7 nights", span: 2, tag: "By stage", big: count(mean(has(week, "sleep_h")), 1), unit: "h average", src: D.device,
+    body: w => bars(w, week.map(d => d.date), week.map(stages), {names, colors, unit: " h", label: "Sleep by stage, last 7 nights"}) + keys(names.map((name, i) => ({name, color: colors[i]})))});
+  cards.push(trend("hrv", "HRV", " ms", 0, "Heart rate variability"), trend("rhr", "Resting HR", " bpm", 0, "Resting heart rate"));
+  if (has(last30, "resp").length) cards.push(trend("resp", "Breathing", " /min", 1, "Breathing rate"));
+  if (has(last30, "recovery").length) cards.push({t: "Recovery", span: 2, tag: `Full day from ${D.zones.full}`, big: count(row.recovery), unit: "%", src: D.device,
+    body: w => bars(w, dates30, last30.map(d => [d.recovery]), {names: ["Recovery"], colors: ["var(--accent)"], unit: "%", d: 0, hi: 100, refs: [D.zones.full, D.zones.light], label: "Recovery, last 30 days"}) +
+      `<p class="sub" style="margin-top:8px">Dashed lines: ${D.zones.full} and up is a full day, under ${D.zones.light} is a rehab day.</p>`});
+  const log = days.slice(-14).reverse(), rec = has(log, "recovery").length;
+  cards.push({t: "Daily log", span: 4, tag: "Last 14 days", src: D.device, body: `<div class="scroll" tabindex="0" role="region" aria-label="Daily log"><table>
+<tr><th>Day</th>${rec ? "<th>Recovery</th>" : ""}<th>HRV</th><th>Resting HR</th><th>Sleep h</th><th>Deep h</th><th>REM h</th><th>Breathing</th><th>${esc(D.load)}</th><th>Logged</th></tr>` +
+    log.map(d => `<tr><td>${day(d.date)}</td>${rec ? `<td>${num(d.recovery)}</td>` : ""}<td>${num(d.hrv)}</td><td>${num(d.rhr)}</td><td>${num(d.sleep_h, 1)}</td><td>${num(d.deep_h, 1)}</td>` +
+      `<td>${num(d.rem_h, 1)}</td><td>${num(d.resp, 1)}</td><td>${num(d.strain, 1)}</td><td>${esc((sportsOn[d.date] || []).join(", "))}</td></tr>`).join("") + "</table></div>"});
+  const [hrvTag] = range(row.hrv, "hrv");
+  return {a: row.hrv == null ? "No reading yet today." : usual("hrv").avg == null ? `HRV is ${num(row.hrv)} ms.` : `HRV is ${hrvTag.toLowerCase().replace("your range", "range")}.`, b: row.sleep_h == null ? "" : `You slept ${num(row.sleep_h, 1)} hours.`,
+    facts: [row.rhr != null && `Resting HR ${num(row.rhr)} bpm`, row.resp != null && `Breathing ${num(row.resp, 1)} /min`, st[0] != null && `Deep + REM ${num(st[0] + st[1], 1)} h`], cards};
+}
+
+function workouts() {
+  const from = add(D.today, -13), recent = D.workouts.filter(w => w.date >= from).reverse(), hours = sum(recent.map(w => w.minutes || 0)) / 60;
+  const loads = has(days.slice(-7), "strain"), month = D.workouts.filter(w => w.date >= add(D.today, -27)), u = usual("strain"), rx = recent.some(w => (D.plans[w.date] || [])[1]);
+  const cards = [{t: "Last two weeks", span: 2, rows: 2, tag: many(recent.length, "session"), src: D.device,
+    body: recent.length ? `<div class="scroll" tabindex="0" role="region" aria-label="Sessions"><table><tr><th>Day</th><th>Activity</th><th>Minutes</th><th>${esc(D.load)}</th>${rx ? "<th>Prescribed</th>" : ""}</tr>` +
+      recent.map(w => `<tr><td>${day(w.date)}</td><td>${esc(cap(w.sport || "activity"))}${D.notes[w.date] ? `<small>${esc(D.notes[w.date])}</small>` : ""}</td><td>${num(w.minutes)}</td><td>${num(w.strain, 1)}</td>` +
+        `${rx ? `<td>${esc((D.plans[w.date] || [])[1] || "")}</td>` : ""}</tr>`).join("") + "</table></div>" : "<p>No workouts logged in the last 14 days.</p>"}];
+  if (has(last30, "strain").length) cards.push({t: `${D.load}, by day`, span: 2, tag: u.avg != null ? `Usual ${num(u.avg, 1)}` : "", big: count(mean(loads), 1), unit: "7-day average", src: D.device,
+    body: w => bars(w, dates30, last30.map(d => [d.strain]), {names: [D.load], colors: ["var(--accent)"], d: 1, hi: D.load === "Strain" ? 21 : 0, label: `${D.load}, last 30 days`})});
+  if (month.length) { const parts = split(month); cards.push({t: "Split between sports", tag: "Last 28 days", src: D.device, body: donut(parts) + keys(parts)}); }
+  const weeks = Array.from({length: 8}, (_, i) => add(D.today, -7 * (7 - i) - (dt(D.today).getDay() + 6) % 7));
+  cards.push({t: "Hours by week", tag: "Last 8 weeks", big: count(hours, 1), unit: "h in 14 days", src: D.device,
+    body: w => bars(w, weeks, weeks.map(k => [sum(D.workouts.filter(x => x.date >= k && x.date < add(k, 7)).map(x => x.minutes || 0)) / 60 || null]), {names: ["Week starting this day"], colors: ["var(--accent)"], unit: " h", label: "Hours logged per week"})});
+  const lastOne = D.workouts[D.workouts.length - 1], ago = lastOne && gap(lastOne.date, D.today);
+  return {a: `${many(recent.length, "session")} in the last 14 days.`, b: `${num(hours, 1)} hours logged.`,
+    facts: [recent.length && `Longest ${num(Math.max(...recent.map(w => w.minutes || 0)))} min`, loads.length && `${D.load} averaging ${num(mean(loads), 1)}`, lastOne && `Last one ${ago ? many(ago, "day") + " ago" : "today"}`], cards};
+}
+
+function plan() {
+  const t = dt(D.today), first = new Date(t.getFullYear(), t.getMonth(), 1), start = add(iso(first), -((first.getDay() + 6) % 7));
+  const cells = Array.from({length: 42}, (_, i) => add(start, i)).filter((d, i, all) => i < 35 || dt(all[35]).getMonth() === t.getMonth());
+  const cal = `<div class="cal">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<div class="hd">${d}</div>`).join("")}` + cells.map(d => {
+    const w = weekMap[d], name = w ? w.name : D.calendar[d], tone = w && {done: "good", missed: "bad", "rehab day": "low"}[w.status];
+    return `<div class="cd ${dt(d).getMonth() === t.getMonth() ? "" : "out"} ${d === D.today ? "now" : ""}" data-tip="${esc(`${day(d)}\n${name || "No session planned"}${w && w.status ? ` (${w.status})` : ""}${minutes[d] ? `\n${num(minutes[d])} min logged` : ""}`)}">` +
+      `${dt(d).getDate()}${name && name !== "Rest" ? `<div class="tg">${tone ? `<i class="dot ${tone}"></i>` : ""}<span>${esc(name)}</span></div>` : ""}${minutes[d] ? `<div>${num(minutes[d])} min</div>` : ""}</div>`;
+  }).join("") + "</div>";
+  const left = D.week.filter(w => w[0] >= D.today && ["planned", "moved"].includes(w[2])).length;
+  const cards = [{t: t.toLocaleDateString("en-GB", {month: "long", year: "numeric"}), span: 3, rows: 2, tag: D.block.name, body: cal, fill: 1, src: D.block.file}];
+  cards.push({t: "This week", tag: D.block.week ? `Week ${D.block.week} of ${D.block.weeks}` : "Not started", src: D.block.file,
+    body: (D.week.length ? D.week.map(([d, name, status]) => `<div class="rowx"><span>${d === D.today ? "<b>" : ""}${day(d, {weekday: "short", day: "numeric"})} · ${esc(name)}${d === D.today ? "</b>" : ""}</span>` +
+      `<span class="stat">${{done: '<i class="dot good"></i>', missed: '<i class="dot bad"></i>', "rehab day": '<i class="dot low"></i>'}[status] || ""}${esc(status || "")}</span></div>`).join("") : "<p>Nothing is planned this week.</p>") +
+      D.dropped.map(n => `<p class="sub">Dropped this week: ${esc(n)} (lowest priority, and no training day left for it).</p>`).join("")});
+  if (D.next) cards.push({t: "Next session", tag: day(D.next.date), big: esc(D.next.name), txt: 1, body: moves(D.next.exercises), src: D.block.file});
+  const monday = add(D.today, -((t.getDay() + 6) % 7)), until = event ? event.by : add(D.block.end, -1), n = Math.min(40, Math.max(1, Math.floor(gap(monday, until) / 7) + 1));
+  cards.push({t: event ? "Weeks to " + event.goal : "Weeks in this block", span: 4, tag: event ? `${gap(D.today, event.by)} days` : "", src: event ? "Your goals file and " + D.block.file : D.block.file,
+    body: `<div class="strip">${Array.from({length: n}, (_, i) => add(monday, 7 * i)).map((w, i) => {
+      const inside = add(w, 6) >= D.block.start && w < D.block.end, no = Math.floor(gap(D.block.start, add(w, 6)) / 7) + 1, ev = event && event.by >= w && event.by <= add(w, 6);
+      return `<div class="wk ${inside ? "in" : ""} ${i ? "" : "now"} ${ev ? "ev" : ""}" data-tip="${esc(`Week of ${day(w)}\n${ev ? event.goal : inside ? `${D.block.name}, week ${no}` : "No block planned yet"}`)}"><b>${ev ? "Event" : inside ? "W" + no : "–"}</b>${short(w)}</div>`;
+    }).join("")}</div>`});
+  return {a: D.block.week ? `Week ${D.block.week} of ${D.block.weeks}.` : "The block hasn't started.", b: D.block.week ? `${many(left, "session")} left this week.` : `It begins ${day(D.block.start, {weekday: "long", day: "numeric", month: "long"})}.`,
+    facts: [D.block.name, D.next && `Next: ${D.next.name}, ${day(D.next.date)}`, event && `${gap(D.today, event.by)} days to ${event.goal}`], cards};
+}
+
+let spin = 0;
+function coach() {
+  const goals = D.goals, off = D.ai.mode === "off";
+  const nodes = [
+    ...goals.map(g => ({kind: "plan", label: "Goal: " + g.goal})),
+    ...D.week.filter(w => w[1] !== "Rest").map(w => ({kind: "plan", label: `Plan: ${w[1]}, ${day(w[0])}`})),
+    ...D.workouts.slice(-14).map(w => ({kind: "workout", label: `Workout: ${cap(w.sport || "activity")}, ${day(w.date)}, ${num(w.minutes)} min`})),
+    ...D.profile.map(p => ({kind: "note", label: "Profile: " + p})), ...D.pattern.map(p => ({kind: "note", label: "Rule: " + p})),
+    ...Object.entries(D.notes).slice(-10).map(([d, n]) => ({kind: "note", label: `Your note, ${day(d)}: ${n}`})),
+  ];
+  const shade = {workout: "#6B93FF", note: "#F2F0EC", plan: "#A9C0FF"};
+  const cards = [{t: "Coach note", span: 2, tag: D.rules ? "AI" : off ? "AI off" : "No reply today", src: D.rules ? `AI coach (${D.ai.provider || "manual"})` : "The app's rules",
+    body: D.rules ? coachSays() : `<p>${off ? "The AI coach is switched off, so the rules decide alone." : "There is no coach reply for today, so this is the rules-based plan."}</p>${reasons()}`}];
+  cards.push({t: "Goals", span: 2, tag: many(goals.length, "goal"), src: "Your goals file",
+    body: goals.length ? goals.map(g => `<div style="margin:0 0 14px"><div class="rowx" style="border:0;padding:0"><span>${esc(g.goal)}</span><span>${g.pct == null ? "" : Math.round(g.pct * 100) + "%"}</span></div>` +
+      (g.pct == null ? "" : meter(g.pct, `${g.goal}\nNow ${num(g.current, 1)}, target ${num(g.target, 1)}`)) +
+      `<div class="sub">${esc([g.type, g.horizon, g.pct != null && `now ${num(g.current, 1)}, target ${num(g.target, 1)}`, g.by && `by ${g.by}`].filter(Boolean).join(" · "))}</div></div>`).join("")
+      : "<p>No goals yet. Add a goals file to the goals folder (see its READ ME).</p>"});
+  if (nodes.length > 2) cards.push({t: "Coach's memory", span: 2, rows: 2, tag: many(nodes.length, "thing"), src: "Your goals, profile, plan and logged workouts",
+    sub: "Everything the coach is handed each morning. Hover a dot to read it.",
+    body: `<canvas id="cloud" role="img" aria-label="A turning cloud of ${nodes.length} dots: your workouts, notes and plans"></canvas>` + keys([{name: "Workouts", color: shade.workout}, {name: "Notes and rules", color: shade.note}, {name: "Plans and goals", color: shade.plan}])});
+  cards.push({t: "Your rules", span: 2, tag: "Hard limits", src: "Your profile file",
+    body: (D.pattern.length ? `<ul>${D.pattern.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : "<p>No weekly pattern set in your profile.</p>") + D.why.map(w => `<p class="sub">${esc(w)}</p>`).join("")});
+  cards.push({t: "What each score means", span: 2, tag: "Thresholds", src: "config.toml",
+    body: rows([[dotted("good", "Full day"), `${D.zones.full} and up`], [dotted("warn", "Reduced day"), `${D.zones.reduced} to ${D.zones.full - 1}`],
+      [dotted("low", "Light day"), `${D.zones.light} to ${D.zones.reduced - 1}`], [dotted("bad", "Rehab day"), `under ${D.zones.light}`]])});
+  const pick = D.session ? D.session.name : "a rest day";
+  return {a: D.rules ? `The coach chose ${pick}.` : off ? "The rules decide alone." : "No coach reply today.", b: D.rules ? `The rules said ${D.rules}.` : off ? "The AI coach is off." : "Showing the rules' plan.",
+    facts: [many(goals.length, "goal"), many(D.pattern.length, "hard limit"), D.ai.mode && `AI mode: ${D.ai.mode}`], cards,
+    after: () => $("#cloud") && cloud($("#cloud"), nodes, shade)};
+}
+function cloud(canvas, nodes, shade) {
+  const ctx = canvas.getContext("2d"), n = nodes.length, links = [];
+  nodes.forEach((p, i) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; Object.assign(p, {x: Math.cos(a) * r, y, z: Math.sin(a) * r}); });  // spread evenly over a ball
+  nodes.forEach((p, i) => nodes.map((q, j) => [Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), j]).sort((a, b) => a[0] - b[0]).slice(1, 3).forEach(([, j]) => links.push([i, j])));  // each dot links to its two nearest
+  let angle = 0, hot = -1, mouse = null;
+  canvas.onpointermove = e => { const b = canvas.getBoundingClientRect(); mouse = {x: e.clientX - b.left, y: e.clientY - b.top}; };
+  canvas.onpointerleave = () => { mouse = null; tip.hidden = true; };
+  (function draw() {
+    const b = canvas.getBoundingClientRect(), px = devicePixelRatio || 1, w = b.width, h = b.height, rad = Math.min(w, h) * .4, c = Math.cos(angle), s = Math.sin(angle);
+    if (canvas.width !== Math.round(w * px)) { canvas.width = Math.round(w * px); canvas.height = Math.round(h * px); }
+    ctx.setTransform(px, 0, 0, px, 0, 0); ctx.clearRect(0, 0, w, h);
+    const pts = nodes.map(p => { const x = p.x * c + p.z * s, z = p.z * c - p.x * s, k = 1 / (1 + z * .3); return {x: w / 2 + x * rad * k, y: h / 2 + p.y * rad * k, z, k}; });
+    hot = -1;
+    if (mouse) { let best = 18; pts.forEach((q, i) => { const d = Math.hypot(q.x - mouse.x, q.y - mouse.y); if (d < best) { best = d; hot = i; } }); }
+    links.forEach(([a, z]) => {
+      const on = a === hot || z === hot;
+      ctx.strokeStyle = on ? "rgba(242,240,236,.9)" : "rgba(163,161,156,.28)"; ctx.lineWidth = on ? 1.4 : .7;
+      ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[z].x, pts[z].y); ctx.stroke();
+    });
+    pts.map((q, i) => [q, i]).sort((a, z) => z[0].z - a[0].z).forEach(([q, i]) => {
+      ctx.globalAlpha = i === hot ? 1 : .35 + .65 * (1 - (q.z + 1) / 2); ctx.fillStyle = shade[nodes[i].kind];
+      ctx.beginPath(); ctx.arc(q.x, q.y, (i === hot ? 8 : 4.2) * q.k, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    if (hot >= 0) showTip(nodes[hot].label, {clientX: b.left + pts[hot].x, clientY: b.top + pts[hot].y});
+    else if (mouse) tip.hidden = true;
+    if (!reduced) angle += hot >= 0 ? .0006 : .004;  // hovering a dot slows the turn
+    spin = requestAnimationFrame(draw);
+  })();
+}
+
+function year() {
+  const y = dt(D.today).getFullYear(), list = D.workouts.filter(w => w.date.startsWith(y + "-")), mins = {};
+  list.forEach(w => mins[w.date] = (mins[w.date] || 0) + (w.minutes || 0));
+  const shift = (new Date(y, 0, 1).getDay() + 6) % 7, total = gap(`${y}-01-01`, `${y + 1}-01-01`), active = Object.keys(mins).sort();
+  const heat = w => {
+    const p = Math.max(12, Math.floor((w - 30) / 54)), box = p - 3;
+    let cellsSvg = "", labels = "";
+    for (let i = 0; i < total; i++) {
+      const d = add(`${y}-01-01`, i), col = Math.floor((i + shift) / 7), m = mins[d] || 0, level = d > D.today ? "f" : "l" + (m ? m < 30 ? 1 : m < 60 ? 2 : m < 90 ? 3 : 4 : 0);
+      cellsSvg += `<rect class="${level}" x="${30 + col * p}" y="${18 + ((i + shift) % 7) * p}" width="${box}" height="${box}" data-tip="${esc(`${day(d)}\n${d > D.today ? "Still to come" : m ? num(m) + " min logged" : "Nothing logged"}`)}"/>`;
+      if (dt(d).getDate() === 1) labels += `<text class="tk" x="${30 + col * p}" y="10">${day(d, {month: "short"})}</text>`;
+    }
+    return `<div class="scroll"><svg class="heat" width="${30 + 54 * p}" height="${18 + 7 * p}" role="img" aria-label="Minutes logged on each day of ${y}">${labels}` +
+      ["Mon", "Wed", "Fri"].map((d, i) => `<text class="tk" x="0" y="${18 + (i * 2 + .5) * p + 2}">${d}</text>`).join("") + cellsSvg + "</svg></div>" +
+      `<div class="key"><span>Less</span>${[0, 1, 2, 3, 4].map(l => `<span><svg class="heat" width="11" height="11"><rect class="l${l}" width="11" height="11"/></svg></span>`).join("")}<span>More (90+ min)</span></div>`;
+  };
+  let best = 0, bestEnd = null, run = 0;
+  active.forEach((d, i) => { run = i && gap(active[i - 1], d) === 1 ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } });
+  const weeks = {}; list.forEach(w => { const k = add(w.date, -((dt(w.date).getDay() + 6) % 7)); weeks[k] = (weeks[k] || 0) + (w.minutes || 0); });
+  const top = Object.entries(weeks).sort((a, b) => b[1] - a[1])[0], longest = [...list].sort((a, b) => (b.minutes || 0) - (a.minutes || 0))[0];
+  const months = Array.from({length: 12}, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}-01`), hours = sum(list.map(w => w.minutes || 0)) / 60, parts = split(list);
+  const thin = list.length ? `Workout data for ${y} starts on ${day(list[0].date)}. Days before that are blank because nothing was recorded, not because they were rest days.` : "";
+  const cards = [{t: `Every day of ${y}`, span: 4, tag: many(active.length, "active day"), sub: esc(thin), body: heat, src: D.device}];
+  cards.push({t: "Hours by month", span: 2, tag: String(y), big: count(hours, 1), unit: "hours", src: D.device,
+    body: w => bars(w, months, months.map(m => [sum(list.filter(x => x.date.slice(0, 7) === m.slice(0, 7)).map(x => x.minutes || 0)) / 60 || null]), {names: ["Month starting this day"], colors: ["var(--accent)"], unit: " h", label: "Hours logged per month"})});
+  if (parts.length) cards.push({t: "Hours by sport", tag: many(bySport(list).length, "sport"), src: D.device, body: donut(parts) + keys(parts)});
+  if (list.length) cards.push({t: "Highlights", tag: String(y), src: D.device, body: rows([
+    ["Longest streak", `${many(best, "day")}, to ${short(bestEnd)}`], top && ["Biggest week", `${num(top[1] / 60, 1)} h, week of ${short(top[0])}`],
+    longest && ["Longest session", `${num(longest.minutes)} min, ${short(longest.date)}`], ["Sessions", String(list.length)]])});
+  return {a: `${num(hours, 1)} hours logged in ${y}.`, b: list.length ? `Longest streak: ${many(best, "day")}.` : "Nothing logged yet.",
+    facts: [many(list.length, "session"), top && `Biggest week ${num(top[1] / 60, 1)} h`, many(active.length, "active day")], cards};
+}
+
+function devices() {
+  const c = D.cover, labels = {recovery: "Recovery score", hrv: "HRV", rhr: "Resting heart rate", resp: "Breathing rate", sleep_h: "Sleep", deep_h: "Sleep stages", strain: D.load, weight: "Body weight"};
+  const ago = c.last ? gap(c.last, D.today) : null, when = ago == null ? "never" : ago === 0 ? "today" : ago === 1 ? "yesterday" : `${ago} days ago`;
+  const cards = [{t: D.device, span: 2, tag: ago === 0 ? "Synced" : ago == null ? "No data yet" : "Waiting for sync", tone: ago === 0 ? "good" : "warn", src: D.device,
+    body: `<div class="dev"><div class="logo" aria-hidden="true">${esc(D.device[0])}</div><div><div class="big" style="margin:0">${count(c.days)}<small>days of data</small></div></div></div>` +
+      rows([["Last reading", c.last ? `${day(c.last)} (${when})` : "none yet"], ["Pulled by this app", esc(D.pulled)], ["First day on record", c.first ? day(c.first, {day: "numeric", month: "short", year: "numeric"}) : "–"], ["Workouts on record", String(D.workouts.length)]])}];
+  cards.push({t: "What it gives you", span: 2, tag: "Share of days with a value", src: D.device, sub: "A short bar means that number is often missing, so anything built on it is less sure.",
+    body: Object.entries(labels).filter(([k]) => c.counts[k] || k !== "recovery").map(([k, name]) => { const p = c.days ? c.counts[k] / c.days : 0;
+      return `<div class="rowx" style="border:0;padding:4px 0 0"><span>${esc(name)}</span><span>${many(c.counts[k], "day")}${p < .5 ? " · thin" : ""}</span></div>${meter(p, `${name}\n${c.counts[k]} of ${c.days} days (${Math.round(p * 100)}%)`)}`; }).join("")});
+  cards.push({t: "AI coach", span: 2, tag: cap(D.ai.mode || "off"), src: "config.toml", body: rows([["Mode", esc(D.ai.mode || "off")], D.ai.mode === "api" && ["Provider", esc(D.ai.provider)], ["Used today", D.rules ? "yes" : "no"]])});
+  cards.push({t: "Your files", span: 2, tag: "Read each morning", src: "This folder", body: rows([["Training block", esc(D.block.file)], ["Goals", String(D.goals.length)], ["Profile sections", String(D.profile.length)], ["Hard limits", String(D.pattern.length)]])});
+  return {a: `${D.device} is connected.`, b: `Last reading ${when}.`, facts: [`${c.days} days of data`, c.first && `since ${day(c.first, {day: "numeric", month: "short", year: "numeric"})}`, `pulled ${D.pulled}`], cards};
+}
+
+const SCREENS = [
+  ["today", "Today", '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>', today],
+  ["health", "Health", '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>', health],
+  ["workouts", "Workouts", '<path d="M4 9v6M7.5 6v12M16.5 6v12M20 9v6M7.5 12h9"/>', workouts],
+  ["plan", "Plan", '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', plan],
+  ["coach", "Coach", '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>', coach],
+  ["year", "Year in review", '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', year],
+  ["devices", "Devices", '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l.8-3.5h4.4L15 7M9 17l.8 3.5h4.4L15 17"/>', devices],
+];
+
+/* ---------- page ---------- */
+$("#badge").textContent = D.initials;
+$("#tabs").innerHTML = SCREENS.map(([id, name, icon]) => `<button class="tab" role="tab" data-id="${id}" aria-label="${name}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></button>`).join("");
+
+function show(id, quiet) {
+  const s = SCREENS.find(x => x[0] === id) || SCREENS[0];
+  cancelAnimationFrame(spin); order = 0; LINES.length = 0; tip.hidden = true;
+  measure();
+  const v = s[3]();
+  document.body.classList.toggle("still", !!quiet);
+  main.innerHTML = `<p class="dateline">${esc(day(D.today, {weekday: "long", day: "numeric", month: "long", year: "numeric"}))} · ${esc(s[1])} · data pulled ${esc(D.pulled)}</p>
+<h1>${esc(v.a)} <span>${esc(v.b)}</span></h1><p class="facts">${v.facts.filter(Boolean).map(esc).join("<i>/</i>")}</p>${v.notes || ""}
+<div class="grid">${pack(v.cards).map(card).join("")}</div><p class="foot">Hover or tap a chart for its values. Every card names where its numbers came from. This is a training aid, not medical advice.</p>`;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.id === s[0]));
+  history.replaceState(null, "", "#" + s[0]);
+  if (!quiet && !reduced) main.querySelectorAll("[data-count]").forEach(el => {
+    const end = +el.dataset.count, d = +el.dataset.d, t0 = performance.now();
+    (function step(t) { const k = Math.min(1, (t - t0) / 800); el.textContent = (end * (1 - Math.pow(1 - k, 3))).toFixed(d); if (k < 1) requestAnimationFrame(step); })(t0);
+  });
+  if (v.after) v.after();
+  if (!quiet) scrollTo(0, 0);
+}
+$("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) show(b.dataset.id); });
+let resized;
+addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { const was = cols + ":" + Math.round(colW); measure(); if (was !== cols + ":" + Math.round(colW)) show(location.hash.slice(1), true); }, 150); });
+
+function showTip(text, e) {
+  tip.textContent = text; tip.hidden = false;
+  const b = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, e.clientX + 14 + b.width > innerWidth - 8 ? e.clientX - b.width - 14 : e.clientX + 14) + "px";
+  tip.style.top = Math.max(8, e.clientY + 14 + b.height > innerHeight - 8 ? e.clientY - b.height - 14 : e.clientY + 14) + "px";
+}
+let lit = null;
+const unlight = () => { if (lit) lit.querySelectorAll(".xh,.xd").forEach(el => el.style.display = "none"); lit = null; };
+function hover(e) {
+  if (!(e.target instanceof Element) || e.target.closest("canvas")) return;
+  const svg = e.target.closest("svg[data-line]");
+  if (lit && lit !== svg) unlight();
+  if (svg) {  // line chart: a crosshair, a dot on each line, and a readout of that day
+    const c = LINES[svg.dataset.line], b = svg.getBoundingClientRect(), slot = (c.w - L - R) / c.dates.length;
+    const i = Math.max(0, Math.min(c.dates.length - 1, Math.floor(((e.clientX - b.left) / b.width * c.w - L) / slot))), x = L + slot * (i + .5), xh = svg.querySelector(".xh");
+    xh.style.display = ""; xh.setAttribute("x1", x); xh.setAttribute("x2", x);
+    svg.querySelectorAll(".xd").forEach((dot, k) => { const v = c.series[k].vals[i]; dot.style.display = v == null ? "none" : ""; if (v != null) { dot.setAttribute("cx", x); dot.setAttribute("cy", Y(v, c.lo, c.hi, c.h)); } });
+    lit = svg;
+    return showTip(day(c.dates[i]) + "\n" + c.series.map(s => `${s.name} ${num(s.vals[i], s.d ?? 0)}${s.vals[i] == null ? "" : s.unit || ""}`).join("\n"), e);
+  }
+  const t = e.target.closest("[data-tip]");
+  if (t) showTip(t.dataset.tip, e); else tip.hidden = true;
+}
+document.addEventListener("pointermove", hover);
+document.addEventListener("pointerdown", hover);
+document.addEventListener("pointerleave", () => { tip.hidden = true; unlight(); });
+
+// Cards lift and tilt towards the cursor, with a soft light spot that follows it.
+if (!reduced && matchMedia("(hover: hover)").matches) {
+  main.addEventListener("pointermove", e => {
+    const el = e.target.closest(".card"); if (!el) return;
+    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+    el.style.transform = `perspective(1100px) translateY(-4px) rotateX(${(.5 - y) * 3}deg) rotateY(${(x - .5) * 3}deg)`;
+    el.style.setProperty("--mx", x * 100 + "%"); el.style.setProperty("--my", y * 100 + "%");
+  });
+  main.addEventListener("pointerout", e => { const el = e.target.closest(".card"); if (el && !el.contains(e.relatedTarget)) el.style.transform = ""; });
+}
+
+// The checklist remembers what you ticked today, in this browser.
+main.addEventListener("change", e => {
+  if (e.target.dataset.tick == null) return;
+  const key = "ticks:" + D.today, ticks = JSON.parse(localStorage.getItem(key) || "{}");
+  ticks[e.target.dataset.tick] = e.target.checked; localStorage.setItem(key, JSON.stringify(ticks));
+});
+
+// Until last night's data arrives the page reloads itself each minute, quietly: same screen, no entrance replay.
+const quiet = sessionStorage.getItem("quiet"); sessionStorage.removeItem("quiet");
+if (D.status !== "adjusted") setTimeout(() => { sessionStorage.setItem("quiet", "1"); location.reload(); }, 60000);
+show(location.hash.slice(1), quiet);
+</script>
+</body>
+</html>

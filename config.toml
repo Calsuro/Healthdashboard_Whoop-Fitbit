@@ -1,0 +1,80 @@
+# Settings for the recovery dashboard.
+# Change the values on the right; keep the names on the left as they are.
+
+source = "whoop"                 # your device: "whoop" or "fitbit" ("sample" is made-up demo data)
+initials = ""                    # two letters for the badge at the top of the dashboard, e.g. "AB"
+
+[morning]
+check_every_seconds = 60         # how often to ask the device for last night's data
+mark_unadjusted_after_minutes = 15
+give_up_after_hours = 4          # stop checking after this long
+
+[readiness]
+# Recovery score (0-100) needed for each kind of day. Below "light" is a rehab / mobility day.
+full = 67
+reduced = 50
+light = 34
+# Warning signs. Any of the first three drops the day one tier (once, however many fire).
+sleep_ratio = 0.75               # slept less than this share of your sleep need
+stage_ratio = 0.75               # deep + REM below this share of your 30-day average
+load_ratio = 1.3                 # last 7 days' strain versus the last 28 days'
+# This one drops the day a further tier (possible illness).
+resp_rise = 1.0                  # breaths per minute above your 30-day average
+# Optional extras, all off at 0. To set them for yourself only, put them in config.local.toml.
+# (To switch a rule above off, set sleep_ratio or stage_ratio to 0.)
+sleep_floor_hours = 0            # sleeping fewer hours than this is a warning sign, whatever your sleep need
+sleep_trim_hours = 0             # a night under this, but not under the floor, only shaves sets off a full day...
+sleep_trim_sets = 2              # ...this many, one each from the last exercises of the session
+hrv_drop_sd = 0                  # HRV this many spreads (SD) below your usual is a warning sign; 1.0 is typical
+rhr_rise_sd = 0                  # resting heart rate this many spreads above your usual is a warning sign
+
+[baseline]
+# "Your usual" is your last 30 days. To leave out an unusual stretch (a holiday, an illness), give its dates:
+# skip_from = "2026-12-01"
+# skip_to = "2027-01-03"
+# hold_until = "2027-01-18"      # optional: until this date, days after the stretch aren't counted either
+
+# What each kind of day does to the planned session.
+# volume multiplies sets, intensity multiplies load, swap uses the "Swap" column of your workout file.
+[tiers.full]
+volume = 1.0
+intensity = 1.0
+swap = false
+
+[tiers.reduced]
+volume = 0.8
+intensity = 0.95
+swap = false
+
+[tiers.light]
+volume = 0.6
+intensity = 0.85
+swap = true
+# A "rehab" day has no numbers: the session is replaced by the Rehab sheet of your workout file.
+
+[workouts]
+min_minutes = 15                 # a logged activity shorter than this doesn't count as the day's session
+ignore_sports = ["walking"]      # activities that never count as the day's session
+load_step = 2.5                  # adjusted loads are rounded to this (kg or lb plates)
+
+[phone]
+repo_folder = ""                 # folder of your private GitHub repo; leave empty to switch the phone page off
+
+[ai]
+# The AI coach. The rules above always run first; the coach then decides the day (train, rehab or rest,
+# which session, scaled how) inside the limits the rules and your profile's weekly pattern set.
+#   "api"     fully automatic: the morning run asks the AI provider below by itself (see README)
+#   "manual"  one extra step: the morning run writes data/briefing.md, you paste it into any AI chat and apply the reply
+#   "off"     no AI: the rules decide alone
+mode = "api"
+# Which AI answers in "api" mode:
+#   "claude"       Claude, with an API key
+#   "claude-code"  Claude, through the Claude Code tool signed in with your Claude subscription (no API key)
+#   "openai"       ChatGPT's maker, with an API key
+#   "gemini"       Google Gemini, with an API key
+provider = "claude"
+model = ""                       # leave empty for the provider's usual model, or name one (see README)
+base_url = ""                    # only for another service or a local model that speaks the same chat format
+
+# To change a setting for yourself only, without touching this file, put it in a file called
+# config.local.toml next to this one (same layout, only the lines you want to change).
